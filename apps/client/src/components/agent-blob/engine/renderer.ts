@@ -282,13 +282,18 @@ export class BlobRenderer {
     this.host?.style.setProperty("--blob-scale", c.scale.toFixed(4));
     this.onFrame?.({ scale: c.scale, haze, level: c.level });
 
+    // 대화 창으로 펼쳐질수록(sphere 1 → 0) 밝기 · 채도 반응을 voice.panelBoost 배까지 키움
+    const levelBoost = 1 + (voice.panelBoost - 1) * (1 - c.sphere);
     const look = {
       time: this.T,
       boost: c.boost,
-      intensity: Math.min(1, c.intensity + c.level * voice.levelIntensity),
+      intensity: Math.min(
+        1,
+        c.intensity + c.level * voice.levelIntensity * levelBoost,
+      ),
       glow: c.glow,
       haze,
-      brightness: c.brightness + c.level * voice.levelBrightness,
+      brightness: c.brightness + c.level * voice.levelBrightness * levelBoost,
       softness: c.softness,
       colorRandom: c.colorRandom,
       flowScale: c.flowScale,

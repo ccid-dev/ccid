@@ -354,6 +354,14 @@ export const BASE_GROUPS: {
         max: 1,
         step: 0.01,
       },
+      {
+        key: "panelBoost",
+        label: "열린 창 반응 배율",
+        hint: "대화 창으로 펼쳐졌을 때 밝기 · 채도 반응을 몇 배로 (1 = 구일 때와 같음)",
+        min: 1,
+        max: 5,
+        step: 0.1,
+      },
     ],
   },
   {

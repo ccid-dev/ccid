@@ -107,6 +107,11 @@ export interface BlobBase {
     levelBrightness: number;
     /** 채도 · 대비가 올라가는 정도 */
     levelIntensity: number;
+    /**
+     * 대화 창으로 펼쳐졌을 때 밝기 · 채도 반응을 몇 배로 (1 = 구일 때와 같음).
+     * 창에서는 크기 · 빛번짐 반응을 끄므로(창 모양이 흔들리지 않게) 그만큼 색으로 보여 줍니다.
+     */
+    panelBoost: number;
   };
   /**
    * 구 ↔ 대화 창 모핑 (열고 닫을 때). 위치 · 크기를 진행도 하나로 묶어 같이 움직이고,
