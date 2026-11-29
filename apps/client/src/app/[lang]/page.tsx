@@ -7,7 +7,7 @@ import {
   HomeGradientLayer,
   HomeHeroOrb,
   HomeProjects,
-  HomeProjectsBackground,
+  HomeProjectsTint,
   HomeResearch,
   ScrollHint,
 } from "@/components/home";
@@ -82,9 +82,11 @@ async function HomeDataSections({
         <HomeResearch themes={themes} locale={lang} dict={dict} />
       </Section>
 
-      {/* Projects: 연보라 안개 배경 (코드 그라디언트 · 천천히 흐름, Figma Vector 22 느낌) */}
-      <div className="relative isolate">
-        <HomeProjectsBackground />
+      {/*
+        Projects: 처음엔 흰 바탕 → 구역 윗선이 화면 맨 위(0px)에 닿으면 2초 동안 연보라(#dbd5f5)로 물듦 · 빠질 땐 0.5초 (HomeProjectsTint)
+        예전 흐르는 그라디언트(HomeProjectsBackground)는 뺌 — 컴포넌트와 /projects-tune 은 다시 쓸 수 있게 남겨 둠
+      */}
+      <HomeProjectsTint>
         <Section
           id="projects"
           title={dict.home.projects}
@@ -100,7 +102,7 @@ async function HomeDataSections({
             locale={lang}
           />
         </Section>
-      </div>
+      </HomeProjectsTint>
 
       <PartnerMarquee title={dict.home.partners} partners={PARTNERS} />
 

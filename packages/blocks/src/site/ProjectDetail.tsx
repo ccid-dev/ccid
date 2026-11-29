@@ -17,19 +17,20 @@ export type ProjectDetailData = {
     number?: number;
     /** 대표 이미지 주소 (없으면 회색 면) */
     image?: string | null;
-    /** 이미지 위 큰 글 (영문 제목) */
+    /** 이미지 위 글 (영문 제목) */
     subtitle?: string;
-    /** 이미지 위 작은 글 (세부 분야, 쉼표로 이은 것) */
-    label?: string;
   }[];
 };
 
-/** 분야 번호 → 이미지 아래 그라데이션 색. 지금은 모든 분야가 진보라(#24202e, 이전 푸터 색) — 분야 색으로 되돌릴 땐 from-theme-NN/90 (클래스는 통째로 적어야 Tailwind 가 만들어 줍니다) */
+/**
+ * 분야 번호 → 이미지 아래 그라데이션 색. 지금은 모든 분야가 홈 리서치 카드와 같은 색:
+ * 푸터(#24202e)보다 어두운, 검정에 가까운 진보라(#150d24). 분야 색으로 되돌릴 땐 from-theme-NN/90 (클래스는 통째로 적어야 Tailwind 가 만들어 줍니다)
+ */
 const GRADIENT: Record<number, string> = {
-  1: "from-[#24202e]/90",
-  2: "from-[#24202e]/90",
-  3: "from-[#24202e]/90",
-  4: "from-[#24202e]/90",
+  1: "from-[#150d24]/90",
+  2: "from-[#150d24]/90",
+  3: "from-[#150d24]/90",
+  4: "from-[#150d24]/90",
 };
 
 export type ProjectDetailLabels = {
@@ -102,10 +103,16 @@ export function ProjectDetail({
             <div className={classNames("flex items-center justify-between")}>
               <p
                 className={classNames(
-                  "flex gap-x-9 text-lg leading-4 font-medium text-gray-500",
+                  "flex items-baseline gap-x-9 text-lg leading-4 font-medium text-gray-500",
                 )}
               >
-                <span className={classNames("font-neuehaas")}>
+                {/*
+                  연도: Neue Haas 숫자는 같은 18px 에서 한글(Pretendard)보다 12% 낮아(12.6px vs 14.3px) 작고 가늘어 보여서
+                  20px 로 키워 회사명 한글 높이에 맞춤 (기준선은 items-baseline 으로 맞춤)
+                */}
+                <span
+                  className={classNames("text-xl leading-4", "font-neuehaas")}
+                >
                   {project.year}
                 </span>
                 {project.client ? <span>{project.client}</span> : null}
@@ -174,8 +181,7 @@ export function ProjectDetail({
                   onClick={onNavigate}
                   cursorLabel="Open"
                   className={classNames(
-                    // @container: 안의 세부 분야 줄을 화면 폭이 아니라 이 카드 폭으로 숨기고 보이기 위해
-                    "group block @container",
+                    "group block",
                     "relative overflow-hidden",
                     "rounded-2xl bg-sheet",
                     "[&_img]:transition-transform [&_img]:duration-700 [&_img]:ease-[cubic-bezier(.22,1,.36,1)] group-hover:[&_img]:scale-105 group-active:[&_img]:scale-105",
@@ -206,25 +212,13 @@ export function ProjectDetail({
                       "text-white",
                     )}
                   >
-                    <span className={classNames("flex flex-col gap-0.5")}>
-                      {theme.label ? (
-                        <span
-                          // 카드 폭이 352px(22rem)보다 좁으면 버튼 옆에서 줄이 여러 번 깨지므로 세부 분야는 숨김 (영문 제목만)
-                          className={classNames(
-                            "hidden @min-[22rem]:block",
-                            "font-neuehaas text-xs font-light",
-                          )}
-                        >
-                          {theme.label}
-                        </span>
-                      ) : null}
-                      <span
-                        className={classNames(
-                          "font-neuehaas text-xl leading-tight font-light",
-                        )}
-                      >
-                        {theme.subtitle || theme.title}
-                      </span>
+                    {/* 영문 제목만 (세부 분야 작은 글은 뺌) */}
+                    <span
+                      className={classNames(
+                        "font-neuehaas text-xl leading-tight font-light",
+                      )}
+                    >
+                      {theme.subtitle || theme.title}
                     </span>
                     {/* 누를 수 있다는 표시: 유리 알약 버튼 (호버 · 누름에 흰색으로 채워짐) */}
                     <span

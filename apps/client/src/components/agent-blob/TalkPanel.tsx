@@ -176,7 +176,9 @@ export function TalkPanel({
       <div
         key={t.id}
         className={classNames(
+          // 좌우 여백: 창 모서리(28px)만큼 안쪽에서 시작 (창 안쪽 여백 16px + 12px)
           "flex flex-col gap-1",
+          "px-3",
           "text-lg leading-snug font-medium md:text-xl",
           t.notice ? "text-sub" : "text-primary",
         )}
@@ -336,8 +338,17 @@ export function TalkPanel({
         </section>
       )}
 
-      {/* 입력 상자: 추천 질문(아직 고르지 않은 것) + 입력 줄 */}
-      <div className={classNames("p-1.5", "rounded-2xl bg-white/70")}>
+      {/*
+        입력 상자: 추천 질문(아직 고르지 않은 것) + 입력 줄
+        글라스모피즘: 살짝 비치는 흰색(40%) + 뒤 흐림 · 채도 올림 + 안쪽 가는 흰 빛 테두리와 옅은 보라 그림자로 떠 있는 유리판처럼
+      */}
+      <div
+        className={classNames(
+          "p-1.5",
+          "rounded-2xl bg-white/40 backdrop-blur-xl backdrop-saturate-150",
+          "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.55),inset_0_1px_0_rgb(255_255_255/0.7),0_12px_32px_-16px_rgb(70_40_160/0.35)]",
+        )}
+      >
         {remaining.length > 0 && !view.ended && (
           <ul
             aria-label={labels.suggestions}

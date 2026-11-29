@@ -198,11 +198,15 @@ export function HomeResearch({
                         className={classNames("block h-auto w-full")}
                       />
                     ) : null}
-                    {/* 지금 분야: 영문 제목만 (세부 분야 작은 글 · 분야 색 그라데이션은 뺌) */}
+                    {/*
+                      지금 분야: 영문 제목 + 아래쪽 그라데이션 (지금 카드에만)
+                      그라데이션은 푸터(#24202e)보다 어두운, 검정에 가까운 진보라(#150d24) — 프로젝트 모달의 리서치 카드와 같은 색
+                    */}
                     <span
                       className={classNames(
                         "absolute inset-x-0 bottom-0 flex flex-col gap-1",
                         "px-7 pt-28 pb-6",
+                        "bg-linear-to-t from-[#150d24]/90 to-transparent",
                         "font-neuehaas font-light text-white",
                         "transition-opacity duration-500",
                         isActive ? "opacity-100" : "opacity-0",

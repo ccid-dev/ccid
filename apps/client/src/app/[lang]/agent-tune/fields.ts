@@ -270,6 +270,22 @@ export const BASE_GROUPS: {
         max: 2,
         step: 0.01,
       },
+      {
+        key: "rim",
+        label: "가장자리 보라",
+        hint: "창 둘레 안쪽에 깔리는 진보라(구 색 B)의 진하기 — 밝은 배경과 창이 구분되게 (0–1)",
+        min: 0,
+        max: 1,
+        step: 0.01,
+      },
+      {
+        key: "rimWidth",
+        label: "가장자리 보라 폭",
+        hint: "보라가 안쪽으로 옅어지며 들어오는 폭 (px)",
+        min: 4,
+        max: 120,
+        step: 1,
+      },
     ],
   },
   {

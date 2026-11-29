@@ -51,7 +51,6 @@ export default async function ResearchIndexPage({
       >
         {themes.map((theme) => {
           const image = mediaUrl(theme.images[0]);
-          const keywords = localized(theme, "keywords", lang).join(", ");
           return (
             <li key={theme.id}>
               {/* 화면에 들어오면 글 · 이미지가 떠오름 */}
@@ -114,7 +113,7 @@ export default async function ResearchIndexPage({
                     </span>
                   </span>
 
-                  {/* 대표 이미지 (520:277) + 아래에서 위로 분야 색 그라데이션 · 세부 분야 · 영문 제목 */}
+                  {/* 대표 이미지 (520:277) + 아래에서 위로 분야 색 그라데이션 · 영문 제목 (세부 분야 글은 뺌) */}
                   <span
                     className={classNames(
                       "aspect-[520/277] w-full",
@@ -138,11 +137,6 @@ export default async function ResearchIndexPage({
                         "font-neuehaas font-light text-white",
                       )}
                     >
-                      {keywords ? (
-                        <span className={classNames("text-sm md:text-lg")}>
-                          {keywords}
-                        </span>
-                      ) : null}
                       <span className={classNames("text-xl md:text-3xl")}>
                         {theme.title_en || localized(theme, "title", lang)}
                       </span>

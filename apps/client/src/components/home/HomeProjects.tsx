@@ -1,5 +1,6 @@
 import classNames from "classnames";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Reveal } from "@/components/content";
 import { ROUTES } from "@/constants";
 import { localePath, localized, type Locale } from "@/i18n";
@@ -13,6 +14,9 @@ export const projectHref = (locale: Locale, project: ProjectWithThemes) =>
  * 홈 Projects: 큰 글자 목록. 누르면 Projects 페이지로 가서 그 프로젝트 모달이 열립니다.
  * 넓은 화면에서는 내용 8칸에 맞춥니다: 연도 1 · 제목(+ 아래 회사명) 6 · 화살표 1.
  * 모션: 화면에 들어올 때 위에서부터 차례로 떠오르고, 한 줄에 마우스를 올리면 그 줄에 푸터색(#24202e)을 밝게 한 단색이 깔리고 나머지 줄이 흐려집니다.
+ * 구역 바탕이 연보라로 물들면(HomeProjectsTint 의 data-tint="on") 줄마다 반투명 흰 카드(50%)가 위에서부터 0.3초 간격으로 차례로 깔리고,
+ *   마우스를 올린 줄은 흰색 100% 가 됩니다.
+ *   (바탕이 어느 정도 물든 0.6초 뒤 첫 줄 시작 · 바탕이 빠질 땐 간격 없이 0.3초 만에 함께 사라짐)
  */
 export function HomeProjects({
   projects,
@@ -22,7 +26,8 @@ export function HomeProjects({
   locale: Locale;
 }) {
   return (
-    <ul className={classNames("group/list -mx-4 flex flex-col md:-mx-5")}>
+    // gap-2: 흰 카드가 깔렸을 때 줄마다 떨어져 보이게
+    <ul className={classNames("group/list -mx-4 flex flex-col gap-2 md:-mx-5")}>
       {projects.map((project, index) => {
         return (
           <li key={project.id}>
@@ -40,12 +45,29 @@ export function HomeProjects({
                   "group-hover/list:opacity-40 hover:opacity-100! focus-visible:opacity-100!",
                 )}
               >
-                {/* 호버: 분야마다 다른 색 대신, 푸터색(#24202e)을 흰색에 10% 섞은 밝은 단색 하나 */}
+                {/*
+                  반투명 흰 카드(50%): 바탕이 연보라일 때만. 줄 번호(--i)만큼 늦게 나타나 위에서부터 차례로 (0.6초 + 0.3초 × 번호)
+                  — 순서 값만 inline style, 시간 계산은 클래스에
+                */}
+                <span
+                  aria-hidden
+                  style={{ "--i": index } as CSSProperties}
+                  className={classNames(
+                    "pointer-events-none absolute inset-0 -z-10 rounded-[inherit]",
+                    "bg-white",
+                    "opacity-0 transition-opacity duration-300 ease-out motion-reduce:transition-none",
+                    "group-data-[tint=on]/tint:opacity-50 group-data-[tint=on]/tint:duration-700 group-data-[tint=on]/tint:[transition-delay:calc(0.6s_+_var(--i)*0.3s)]",
+                  )}
+                />
+                {/*
+                  호버: 바탕이 연보라면 흰색 100% (반투명 카드가 꽉 찬 흰색으로).
+                  바탕이 흰색일 땐 흰색이 안 보이므로 푸터색(#24202e)을 흰색에 10% 섞은 밝은 단색
+                */}
                 <span
                   aria-hidden
                   className={classNames(
                     "pointer-events-none absolute inset-0 -z-10 rounded-[inherit]",
-                    "bg-[color-mix(in_srgb,#24202e_10%,white)]",
+                    "bg-[color-mix(in_srgb,#24202e_10%,white)] group-data-[tint=on]/tint:bg-white",
                     "opacity-0 transition-opacity duration-500 group-hover:opacity-100",
                   )}
                 />

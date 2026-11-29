@@ -54,9 +54,9 @@ export function HomeHeroOrb({ description }: { description: string }) {
           )}
           // 글자 안은 흰 단색 · 선명하게 (흰 빛 번짐 없음)
           letterClassName={classNames("text-white")}
-          // 글자 뒤: 오른쪽 아래 사선으로 비껴 앉은 흐린 그라디언트 글자 (그림자처럼)
+          // 글자 뒤: 오른쪽 아래 사선으로 비껴 앉은 흐린 그라디언트 글자 (그림자처럼) — 비껴 앉은 거리 · 흐림을 예전의 절반으로
           shadowClassName={classNames(
-            "translate-x-[0.035em] translate-y-[0.045em] blur-[10px]",
+            "translate-x-[0.0175em] translate-y-[0.0225em] blur-[5px]",
             "bg-linear-to-br from-[#c4a6ff] via-[#7f6bff] to-[#5ea7ff] bg-clip-text",
             "text-transparent opacity-90",
           )}

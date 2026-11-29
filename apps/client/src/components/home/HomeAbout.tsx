@@ -4,7 +4,7 @@ import classNames from "classnames";
 import { type CSSProperties, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks";
 import type { Dictionary } from "@/i18n";
-import { StrategySteps } from "./StrategySteps";
+import { FuturesCone } from "./FuturesCone";
 import { scrollToStep, useScrollStep } from "./useScrollStep";
 
 /**
@@ -71,7 +71,7 @@ export function HomeAbout({ dict }: { dict: Dictionary }) {
             {body}
           </p>
         </div>
-        {/* Design Strategy: 단계가 계단처럼 이어지는 모션 */}
+        {/* 퓨처스 콘: 지금 → 가능한 미래들 → 백캐스팅으로 이어지는 단계 애니메이션 (예전 계단 모션 StrategySteps 자리) */}
         <div
           className={classNames(
             "aspect-[4/3] w-full lg:col-span-3",
@@ -79,7 +79,7 @@ export function HomeAbout({ dict }: { dict: Dictionary }) {
             "p-4 md:p-5",
           )}
         >
-          <StrategySteps />
+          <FuturesCone labels={dict.about.futuresCone} />
         </div>
       </div>
 

@@ -18,7 +18,9 @@
     "radius": 28,
     "fill": 1.15,
     "veil": 0.25,
-    "fit": 1.2
+    "fit": 1.2,
+    "rim": 0.55,
+    "rimWidth": 90
   },
   "voice": {
     "levelScale": 0.12,
@@ -35,6 +37,6 @@
     "stretch": 0.1,
     "wobble": 0.2,
     "neck": 32,
-    "edge": 0.18
+    "edge": 0
   }
 }
