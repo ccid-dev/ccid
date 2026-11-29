@@ -449,6 +449,10 @@ export class BlobRenderer {
         srcScale,
         veil: panel.veil * prog,
         edge: morph.edge * prog,
+        // 가장자리 보라: 구의 진보라(flow.colorB)를 창 둘레 안쪽에 깔아 밝은 배경과 구분 (열릴수록 진해짐)
+        rim: panel.rim * prog,
+        rimWidth: panel.rimWidth,
+        rimColor: this.cfg.flow.colorB,
       },
     });
   }

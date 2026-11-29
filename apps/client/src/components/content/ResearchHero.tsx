@@ -3,7 +3,7 @@
 import classNames from "classnames";
 import { useRef, useState } from "react";
 import type { Swiper as SwiperInstance } from "swiper";
-import { A11y, Keyboard, Mousewheel } from "swiper/modules";
+import { A11y, Autoplay, Keyboard, Mousewheel } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 
@@ -22,6 +22,8 @@ const twoDigits = (n: number) => String(n).padStart(2, "0");
  * - 이미지 위에는 제목 · 세부 분야 글을 두지 않음 (제목은 아래 본문 머리말에). 여러 장이면 아래에 옅은 그라데이션 + 이전 · 다음
  * - 이미지는 Swiper 로 가로로 넘어갑니다: 드래그 · 스와이프 · 트랙패드 가로 스크롤(휠) · ← → 키 · 오른쪽 아래 이전 · 01 / 15 · 다음
  *   (세로 스크롤은 페이지 스크롤에 양보 · 끝 장에서 더 밀면 페이지가 계속 움직임)
+ * - 넘어가는 움직임: 0.9초 동안 ease-in-out 곡선 (천천히 출발 → 가운데서 빨라짐 → 천천히 멈춤). 전체가 빨라진 게 아니라 곡선이 느껴지게
+ * - 자동 넘김: 5초마다 다음 장, 마지막 장 다음은 첫 장. 마우스를 올려 두면 멈춤 · 손으로 넘기면 그때부터 다시 5초 · 움직임 줄이기 설정이면 자동 넘김 없음
  * - 헤더는 이미지 위에 겹치고, 위쪽에 진보라 그라데이션을 깔아 헤더 글자를 흰색으로 바꿈 (data-header-tone="dark")
  */
 export function ResearchHero({
@@ -89,17 +91,33 @@ export function ResearchHero({
       )}
     >
       <Swiper
-        modules={[A11y, Keyboard, Mousewheel]}
-        speed={600}
+        modules={[A11y, Autoplay, Keyboard, Mousewheel]}
+        speed={900}
         grabCursor
         keyboard={{ enabled: true }}
         // 트랙패드 가로 스크롤(휠)로 넘기기: 세로 스크롤은 페이지에 양보하고, 첫 · 마지막 장에서는 페이지로 돌려줌
         mousewheel={{ forceToAxis: true, releaseOnEdges: true }}
+        autoplay={
+          count > 1
+            ? {
+                delay: 5000,
+                pauseOnMouseEnter: true,
+                disableOnInteraction: false,
+              }
+            : false
+        }
         onSwiper={(swiper) => {
           swiperRef.current = swiper;
+          // 움직임 줄이기 설정이면 자동으로 넘기지 않음 (손으로는 그대로 넘김)
+          if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+            swiper.autoplay?.stop();
         }}
         onSlideChange={(swiper) => setIndex(swiper.activeIndex)}
-        className={classNames("h-full! w-full!")}
+        className={classNames(
+          "h-full! w-full!",
+          // 넘김 곡선: ease-in-out (Swiper 기본값은 ease)
+          "[--swiper-wrapper-transition-timing-function:cubic-bezier(0.65,0,0.35,1)]",
+        )}
       >
         {images.map((image, i) => (
           <SwiperSlide key={image}>

@@ -96,6 +96,10 @@ export interface BlobBase {
      * 1.41 = 구가 창 모서리까지 덮음 (구 가운데 부분만 보임)
      */
     fit: number;
+    /** 0–1. 창 가장자리 안쪽에 깔리는 보라(구의 진보라 flow.colorB) — 밝은 배경과 창이 구분되게 */
+    rim: number;
+    /** 가장자리 보라가 안쪽으로 옅어지며 들어오는 폭 (px) */
+    rimWidth: number;
   };
   /** 음성 크기(0–1)에 따른 반응 — listening · speaking 일 때 */
   voice: {

@@ -87,7 +87,13 @@ export const ko = {
   about: {
     title: "About",
     lead: "cciD는 사용자 리서치, 생성형 AI, 인터랙션 디자인을 하나의 과정으로 잇습니다. 기술이 제품과 브랜드 안에서 어떤 경험이 되어야 하는지 정의하고, 그 경험을 직접 구현합니다.",
-    body: "삼성전자와는 차세대 UI와 감성 UX를, 현대자동차그룹과는 AI를 내재화한 디자인 프로세스를, LG전자와는 AI 비전을 공간 경험으로 다뤘습니다. 지금은 롯데와 함께 지주사 차원의 AX를 브랜드 관점에서 풀어가고 있습니다. cciD는 CMU의 Computational Design Thinking과 MIT의 Demo or Die를 하나로 잇습니다.",
+    body: "cciD는 지금, 여기에서 출발해 가능한 미래들을 넓게 그려 보고, 그중 바람직한 미래를 고릅니다. 그리고 그 미래에서 거꾸로 길을 찾아 오늘 만들 수 있는 프로토타입으로 옮깁니다. 리서치와 전략, 시스템과 프로토타입을 하나의 흐름으로 이어 미래를 직접 만들어 갑니다. cciD는 CMU의 Computational Design Thinking과 MIT의 Demo or Die 정신을 하나로 잇습니다.",
+    /** About 오른쪽 그림(퓨처스 콘 애니메이션): 화면 읽기용 설명 · 누르면 처음부터 다시(커서 글자, 영어 UI) */
+    futuresCone: {
+      label:
+        "퓨처스 콘: 지금에서 그때로 열리는 가능한·개연성 있는·개연적·바람직한 미래와, 바람직한 미래에서 프로토타입으로 거꾸로 오는 백캐스팅",
+      replay: "Replay",
+    },
     capabilitiesTitle: "What we do",
     capabilities: [
       {

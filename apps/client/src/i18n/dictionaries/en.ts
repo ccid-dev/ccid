@@ -83,7 +83,12 @@ export const en: Dictionary = {
   about: {
     title: "About",
     lead: "cciD brings user research, generative AI, and interaction design into a single process. We define the experience technology should create within products and brands, then build it ourselves.",
-    body: "Our work spans next-generation UI and emotional UX with Samsung Electronics, AI-integrated in-house design processes with Hyundai Motor Group, and turning AI visions into spatial experiences with LG Electronics. With Lotte, we are now approaching the holding company’s AX (AI transformation) from a brand perspective. cciD brings together Carnegie Mellon’s Computational Design Thinking and MIT’s Demo or Die.",
+    body: "Starting here and now, cciD maps a wide range of possible futures and chooses the preferable one. We then work backward from that future to a prototype we can build today. By connecting research, strategy, systems, and prototypes into a single flow, we shape the future ourselves. cciD brings together Carnegie Mellon’s Computational Design Thinking and the Demo or Die spirit of MIT.",
+    futuresCone: {
+      label:
+        "Futures cone: possible, plausible, probable and preferable futures opening from now to then, and backcasting from a preferable future to a prototype",
+      replay: "Replay",
+    },
     capabilitiesTitle: "What we do",
     capabilities: [
       {

@@ -521,9 +521,6 @@ function ProjectDialog({
                           number: theme.number,
                           image: mediaUrl(theme.images[0]),
                           subtitle: theme.title_en,
-                          label: localized(theme, "keywords", locale).join(
-                            ", ",
-                          ),
                         })),
                       }}
                     />

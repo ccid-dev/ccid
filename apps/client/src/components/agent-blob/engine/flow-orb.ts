@@ -61,6 +61,10 @@ export interface FlowOrbMask {
   veil: number;
   /** 0–1. 가장자리 안쪽 빛 */
   edge: number;
+  /** 0–1. 가장자리 안쪽에 깔리는 보라의 진하기 · 그 폭(px) · 색(#rrggbb) */
+  rim: number;
+  rimWidth: number;
+  rimColor: string;
   /**
    * 구 그림을 읽는 배율 (가로 · 세로). [1, 1] = 화면 그대로(구가 그려진 자리와 같은 자리를 읽음).
    * 1 보다 크면 창 가장자리 쪽에서 그림의 더 바깥을 읽음 → 구 한 장이 창 모양에 맞춰 늘어나 보임 (창이 구의 "그림"이 됨)
@@ -91,6 +95,9 @@ uniform float uNeck;
 uniform float uAmount;
 uniform float uVeil;
 uniform float uEdge;
+uniform float uRim;
+uniform float uRimWidth;
+uniform vec3 uRimColor;
 uniform float uPx;
 uniform vec2 uSrcScale;
 uniform vec2 uRes;
@@ -106,6 +113,14 @@ float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
   return mix(b, a, h) - k * h * (1.0 - h);
 }
+// 가장자리 보라용 거리: 둥근 사각형의 안쪽 거리는 모서리에서 대각선으로 꺾여(주름) 보라 띠에 선이 생기므로,
+// 안쪽 부분만 부드러운 max 로 이어 모서리에서도 띠가 둥글게 돌게 함 (바깥선 · 곧은 변은 sdRoundBox 와 같음)
+float sdRoundBoxSoft(vec2 p, vec2 b, float r, float k) {
+  r = min(r, min(b.x, b.y));
+  vec2 q = abs(p) - b + r;
+  float inner = -smin(-q.x, -q.y, k);
+  return length(max(q, 0.0)) + min(inner, 0.0) - r;
+}
 
 void main() {
   // 구 그림 읽기: 창 중심에서 떨어진 만큼에 배율을 곱한 자리의 그림을 가져옴 (배율 1 이면 화면 그대로)
@@ -113,14 +128,22 @@ void main() {
   vec2 p = gl_FragCoord.xy - uCenter;
   vec2 perp = vec2(-uDir.y, uDir.x);
   vec2 q = uDir * dot(p, uDir) / uStretch + perp * dot(p, perp) * uStretch;
-  float d = sdRoundBox(q, uHalf, uRadius);
   float a = atan(q.y, q.x);
-  d -= uWobble * (0.6 * sin(3.0 * a + uPhase) + 0.4 * sin(5.0 * a - uPhase * 1.3));
-  if (uTail.z > 0.5) d = smin(d, length(gl_FragCoord.xy - uTail.xy) - uTail.z, uNeck);
+  float wob = uWobble * (0.6 * sin(3.0 * a + uPhase) + 0.4 * sin(5.0 * a - uPhase * 1.3));
+  float tailD = length(gl_FragCoord.xy - uTail.xy) - uTail.z;
+  float d = sdRoundBox(q, uHalf, uRadius) - wob;
+  if (uTail.z > 0.5) d = smin(d, tailD, uNeck);
   float inside = clamp(0.5 - d / (1.2 * uPx), 0.0, 1.0);
 
   float v = uVeil * inside;
   col = col * (1.0 - v) + vec4(v);
+  // 가장자리 보라: 창 둘레에서 안쪽으로 uRimWidth 만큼 보라가 깔림 (바깥선은 또렷, 안쪽으로 서서히 옅어짐) — 밝은 배경과 창이 구분되게
+  float dr = sdRoundBoxSoft(q, uHalf, uRadius, uRimWidth) - wob;
+  if (uTail.z > 0.5) dr = smin(dr, tailD, uNeck);
+  // 안쪽으로 옅어지는 곡선: 제곱으로 가장자리 쪽에 모이고 안쪽 끝은 길게 풀림 (띠처럼 끊겨 보이지 않게)
+  float rimFade = 1.0 - smoothstep(0.0, uRimWidth, -dr);
+  float tint = uRim * inside * rimFade * rimFade;
+  col = col * (1.0 - tint) + vec4(uRimColor * tint, tint);
   float rim = uEdge * inside * (1.0 - smoothstep(0.0, 16.0 * uPx, -d));
   col = vec4(col.rgb + rim * col.a, col.a);
 
@@ -130,6 +153,12 @@ void main() {
 
 /** 원본 카메라 */
 const CAMERA = { fov: 36, z: 6.2 };
+
+/** "#rrggbb" → [r, g, b] (0–1). 색 공간 변환 없이 적힌 값 그대로 셰이더에 넘김 */
+function hexToRgb(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.replace("#", "").slice(0, 6), 16) || 0;
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
 
 const styleValue = (style: string) =>
   style === "glass" ? 1 : style === "liquid" ? 2 : 0;
@@ -261,6 +290,9 @@ export function createFlowOrb(
     uAmount: { value: 0 },
     uVeil: { value: 0 },
     uEdge: { value: 0 },
+    uRim: { value: 0 },
+    uRimWidth: { value: 1 },
+    uRimColor: { value: new THREE.Vector3() },
     uPx: { value: 1 },
     uSrcScale: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) },
@@ -375,6 +407,9 @@ export function createFlowOrb(
       u.uAmount.value = mask.amount;
       u.uVeil.value = mask.veil;
       u.uEdge.value = mask.edge;
+      u.uRim.value = mask.rim;
+      u.uRimWidth.value = Math.max(1, mask.rimWidth * px);
+      u.uRimColor.value.set(...hexToRgb(mask.rimColor));
       u.uPx.value = px;
       u.uSrcScale.value.set(mask.srcScale[0], mask.srcScale[1]);
       u.uRes.value.set(bw, bh);

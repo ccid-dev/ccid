@@ -13,6 +13,7 @@ export {
   PROJECTS_BACKGROUND_DEFAULTS,
   type ProjectsBackgroundConfig,
 } from "./HomeProjectsBackground";
+export { HomeProjectsTint } from "./HomeProjectsTint";
 export { HomeResearch } from "./HomeResearch";
 export { ScrollHint } from "./ScrollHint";
 export { SectionIndicator } from "./SectionIndicator";
