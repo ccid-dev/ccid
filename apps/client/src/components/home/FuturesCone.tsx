@@ -1,19 +1,19 @@
 "use client";
 
 import classNames from "classnames";
-import { useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { Dictionary } from "@/i18n";
 import { FOCUS_BACKCASTING, FOCUS_FUTURES } from "./futures-cone-paths";
 
 /**
  * 홈 About 오른쪽 그림: 퓨처스 콘(Futures cone) 단계 애니메이션. (원본: claude.ai 아티팩트 "Futures cone")
- * 1. Now · Then — 2. 원뿔 꼭짓점(지금)에서 원이 퍼지듯 가능한 · 개연성 있는 · 개연적 · 바람직한 미래 영역이 차례로 드러남
+ * 1. Now 에서 Then 방향으로 선이 그려지며 원뿔이 됨 (Now → 원뿔이 끝에 닿을 즈음 Then)
+ * 2. 원뿔 꼭짓점(지금)에서 원이 퍼지듯 가능한 · 개연성 있는 · 개연적 · 바람직한 미래 영역이 1.1초 간격으로 차례로 채워짐
  * 3. 바람직한 미래에서 프로토타입으로 거꾸로 오는 백캐스팅 화살표 → 다 보여 준 뒤 5초 머물고 사라졌다가 처음부터 다시
  * - 단계마다 그 영역만 또렷하게 두고 나머지는 카드색 덮개로 옅게 (초점) · 선은 그려지듯, 라벨은 아래에서 떠오름
- * - 그림을 누르면 처음부터 · 아래 눈금을 누르면 그 단계부터 · Pause 로 멈춤
- * - 화면에 35% 이상 들어오면 시작 · 움직임 줄이기 설정이면 다 그려진 그림만 (눈금 · 버튼 없음)
- * 카드 폭(약 350px)에 맞춰 원본보다 라벨을 크게(16 → 46) 하고 라벨 자리 · 보이는 영역을 다시 잡았습니다.
+ * - 라벨: 지금 단계 것은 검정, 지난 단계 것은 회색으로 서서히 (다 그린 뒤 머무는 동안은 모두 검정)
+ * - 그림을 누르면 처음부터 · 화면에 35% 이상 들어오면 시작 · 움직임 줄이기 설정이면 다 그려진 그림만
+ * 카드 폭(약 350px)에 맞춰 원본보다 라벨을 크게(16 → 40) 하고 라벨 자리 · 보이는 영역을 다시 잡았습니다.
  * 그림(이미지)은 흰 바탕이라 곱하기(multiply)로 겹쳐 카드색(gray-100) 위에 자연스럽게 얹습니다.
  */
 
@@ -22,7 +22,7 @@ const W = 1742;
 const H = 1059;
 /** 보이는 영역: 원뿔 + 커진 라벨이 다 들어오도록 */
 const VIEW_BOX = "320 80 1280 740";
-/** 그림 층: 0 = 빈 원뿔(선만), 1~5 = 아래 REVEALS 동그라미로 차례로 드러나는 영역 */
+/** 그림 층: 0 = 빈 원뿔(선만), 1~5 = 영역 — 모두 아래 REVEALS 동그라미로 차례로 드러남 */
 const layerSrc = (i: number) => `/img/futures-cone/layer-${i}.webp`;
 
 /** 그림과 같은 보라 회색 계열 */
@@ -31,6 +31,9 @@ const LINE = "#A6A2BF";
 const MUTED = "#8E89A8";
 const ACCENT = "#4B3FA3";
 const DOT = "#7B75A0";
+/** 라벨 크기 (SVG 단위 · 카드 폭에서 약 11px) */
+const LABEL_SIZE = 40;
+const MUTED_SIZE = 34;
 
 /** 시간표 (ms) · 곡선 · 초점 덮개 진하기 */
 const T = {
@@ -42,13 +45,16 @@ const T = {
   rest: 350,
   final: 5000,
   restart: 700,
-  reveal: 900,
 };
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const VEIL = 0.62;
 
-/** 영역을 원이 퍼지듯 드러내는 동그라미 (중심 · 다 퍼진 반지름) — 1~3: 원뿔 꼭짓점(지금)에서, 4~5: 바람직한 미래에서 */
+/**
+ * 층을 드러내는 동그라미 (중심 · 다 퍼진 반지름)
+ * 0: 빈 원뿔 선 — 꼭짓점(Now)에서 퍼져 선이 Then 쪽으로 그려지듯 · 1~3: 꼭짓점에서 · 4~5: 바람직한 미래에서
+ */
 const REVEALS = [
+  { cx: 444.75, cy: 784, r: 920 },
   { cx: 444.75, cy: 784, r: 920 },
   { cx: 444.75, cy: 784, r: 920 },
   { cx: 444.75, cy: 784, r: 920 },
@@ -56,11 +62,35 @@ const REVEALS = [
   { cx: 1030.79, cy: 321.59, r: 680 },
 ];
 
-/** 단계: 초점 덮개 구멍 · 같은 단계 안 요소 사이 간격 · 드러낼 층 번호 · 시작 늦춤 */
+/**
+ * 단계: 초점 덮개 구멍 · 같은 단계 안 요소(층 · 선 · 라벨) 사이 간격 · 드러낼 층 번호 · 시작 늦춤 · 층이 다 드러나는 시간 · 곡선
+ * - 1단계는 선이 그려지는 느낌이라 천천히 일정하게(ease-in-out), 영역은 빠르게 퍼졌다가 천천히 멈춤(ease-out)
+ */
 const STEPS = [
-  { focus: null, stagger: 110, reveal: [], offset: 0 },
-  { focus: "fc-focus-futures", stagger: 500, reveal: [1, 2, 3, 4], offset: 0 },
-  { focus: "fc-focus-backcasting", stagger: 500, reveal: [5], offset: 750 },
+  {
+    focus: null,
+    stagger: 1300,
+    reveal: [0],
+    offset: 0,
+    revealMs: 1600,
+    drawLine: true,
+  },
+  {
+    focus: "fc-focus-futures",
+    stagger: 1100,
+    reveal: [1, 2, 3, 4],
+    offset: 0,
+    revealMs: 900,
+    drawLine: false,
+  },
+  {
+    focus: "fc-focus-backcasting",
+    stagger: 500,
+    reveal: [5],
+    offset: 750,
+    revealMs: 900,
+    drawLine: false,
+  },
 ] as const;
 
 /* ---------- 그림 조각 (data-part 로 애니메이션 대상을 찾음) ---------- */
@@ -81,11 +111,14 @@ function Label({
   return (
     <text
       data-part="label"
+      data-muted={muted ? "" : undefined}
       x={x}
       y={y}
       textAnchor={anchor}
-      fontSize={muted ? 40 : 46}
+      fontSize={muted ? MUTED_SIZE : LABEL_SIZE}
       fill={muted ? MUTED : INK}
+      // 지금 단계 ↔ 지난 단계 색이 서서히 바뀌게
+      style={{ transition: "fill 0.6s ease" }}
     >
       {children}
     </text>
@@ -122,20 +155,13 @@ export function FuturesCone({
 }: {
   labels: Dictionary["about"]["futuresCone"];
 }) {
-  const reduce = useReducedMotion();
   const svgRef = useRef<SVGSVGElement>(null);
   const veilRef = useRef<SVGRectElement>(null);
   const layersRef = useRef<SVGGElement>(null);
   const groupRefs = useRef<(SVGGElement | null)[]>([]);
   const revealRefs = useRef<(SVGCircleElement | null)[]>([]);
-  /** 버튼에서 부르는 조작 (애니메이션 루프는 effect 안에 있음) */
-  const api = useRef<{ jump: (i: number) => void; toggle: () => void } | null>(
-    null,
-  );
-  /** 지금 단계 (-1 = 다 그린 뒤 머무는 중) · 이번 바퀴에서 지나온 마지막 단계 · 멈춤 */
-  const [step, setStep] = useState(-1);
-  const [seen, setSeen] = useState(-1);
-  const [paused, setPaused] = useState(false);
+  /** 그림을 눌렀을 때 처음부터 (애니메이션 루프는 effect 안에 있음) */
+  const replay = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -156,7 +182,13 @@ export function FuturesCone({
     const cancelAll = (el: Element) =>
       el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     const setReveal = (n: number, full: boolean) =>
-      cs[n - 1]!.setAttribute("r", full ? String(REVEALS[n - 1]!.r) : "0");
+      cs[n]!.setAttribute("r", full ? String(REVEALS[n]!.r) : "0");
+    /** 라벨 색: 지금 단계(또는 다 그린 뒤) = 검정 · 지난 단계 = 회색 */
+    const setTone = (i: number, current: boolean) =>
+      parts(gs[i]!, "label").forEach((t) => {
+        const muted = t.hasAttribute("data-muted");
+        t.style.fill = current ? (muted ? MUTED : INK) : LINE;
+      });
 
     const showFinal = (i: number) => {
       const g = gs[i]!;
@@ -172,12 +204,14 @@ export function FuturesCone({
         ...parts(g, "anchor"),
         ...parts(g, "head"),
       ].forEach((e) => (e.style.opacity = "1"));
+      setTone(i, true);
     };
     const hide = (i: number) => {
       const g = gs[i]!;
       STEPS[i]!.reveal.forEach((n) => setReveal(n, false));
       cancelAll(g);
       g.style.opacity = "0";
+      parts(g, "label").forEach((t) => (t.style.fill = ""));
     };
 
     // 움직임 줄이기: 다 그려진 그림만
@@ -187,33 +221,42 @@ export function FuturesCone({
     }
 
     let token = 0;
-    let isPaused = false;
+    /** 정리된 뒤(화면에서 빠짐 · 개발 모드의 효과 두 번 실행)에는 아무것도 시작하지 않음 — 안 그러면 남은 루프가 같은 그림을 같이 움직임 */
+    let disposed = false;
 
-    // 멈춘 동안에는 흐르지 않는 시계 (다른 바퀴가 시작되면 false 로 끝남)
+    // 다른 바퀴가 시작되거나 정리되면 false 로 끝나는 시계
     const wait = (ms: number, my: number) =>
       new Promise<boolean>((resolve) => {
-        let left = ms;
-        let last = performance.now();
+        const end = performance.now() + ms;
         const tick = (now: number) => {
-          if (my !== token) return resolve(false);
-          const dt = now - last;
-          last = now;
-          if (!isPaused) left -= dt;
-          if (left <= 0) return resolve(true);
+          if (disposed || my !== token) return resolve(false);
+          if (now >= end) return resolve(true);
           requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       });
 
-    // 층을 드러내는 동그라미를 키움 (영역이 중심에서 바깥으로 그려지듯)
-    const grow = (n: number, delay: number, my: number) => {
-      const c = cs[n - 1]!;
-      const R = REVEALS[n - 1]!.r;
+    // 층을 드러내는 동그라미를 키움 (선 · 영역이 중심에서 바깥으로 그려지듯)
+    const grow = (
+      n: number,
+      delay: number,
+      duration: number,
+      drawLine: boolean,
+      my: number,
+    ) => {
+      const c = cs[n]!;
+      const R = REVEALS[n]!.r;
       const t0 = performance.now() + delay;
       const frame = (now: number) => {
-        if (my !== token) return;
-        const p = Math.min(1, Math.max(0, (now - t0) / T.reveal));
-        c.setAttribute("r", (R * (1 - (1 - p) ** 3)).toFixed(1));
+        if (disposed || my !== token) return;
+        const p = Math.min(1, Math.max(0, (now - t0) / duration));
+        // 선: ease-in-out (천천히 출발 → 일정하게 → 천천히 닿음) · 영역: ease-out (cubic)
+        const e = drawLine
+          ? p < 0.5
+            ? 2 * p * p
+            : 1 - (-2 * p + 2) ** 2 / 2
+          : 1 - (1 - p) ** 3;
+        c.setAttribute("r", (R * e).toFixed(1));
         if (p < 1) requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -221,12 +264,13 @@ export function FuturesCone({
 
     const enter = (i: number) => {
       const g = gs[i]!;
-      const { focus, stagger, reveal, offset } = STEPS[i]!;
-      setStep(i);
-      setSeen(i);
+      const { focus, stagger, reveal, offset, revealMs, drawLine } = STEPS[i]!;
       cancelAll(g);
       veil.getAnimations().forEach((a) => a.cancel());
       g.style.opacity = "1";
+      // 라벨 색: 이 단계 = 검정, 지난 단계 = 회색
+      setTone(i, true);
+      for (let k = 0; k < i; k++) setTone(k, false);
       const leaders = parts(g, "leader") as SVGPathElement[];
       leaders.forEach((p) => {
         const length = p.getTotalLength();
@@ -246,7 +290,9 @@ export function FuturesCone({
           fill: "forwards",
         });
       }
-      reveal.forEach((n, k) => grow(n, 60 + k * stagger, token));
+      reveal.forEach((n, k) =>
+        grow(n, 60 + k * stagger, revealMs, drawLine, token),
+      );
       parts(g, "anchor").forEach((a, k) =>
         a.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: 180,
@@ -303,6 +349,7 @@ export function FuturesCone({
     };
 
     const run = async (start: number) => {
+      if (disposed) return;
       const my = ++token;
       for (let i = start; i < STEPS.length; i++) {
         enter(i);
@@ -316,8 +363,8 @@ export function FuturesCone({
         lift(i);
         if (!(await wait(T.out + T.rest, my))) return;
       }
-      // 다 그린 그림에서 머물다가, 사라지고 처음부터 다시
-      setStep(-1);
+      // 다 그린 그림에서 (라벨 모두 검정으로) 머물다가, 사라지고 처음부터 다시
+      STEPS.forEach((_, i) => setTone(i, true));
       if (!(await wait(T.final, my))) return;
       [...gs, layers].forEach((g) =>
         g.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -332,30 +379,21 @@ export function FuturesCone({
       void run(0);
     };
 
-    const jump = (i: number) => {
+    replay.current = () => {
       token++;
       veil.getAnimations().forEach((a) => a.cancel());
       veil.style.opacity = "0";
       layers.getAnimations().forEach((a) => a.cancel());
-      STEPS.forEach((_, k) => (k < i ? showFinal(k) : hide(k)));
-      isPaused = false;
-      setPaused(false);
-      void run(i);
-    };
-
-    api.current = {
-      jump,
-      toggle: () => {
-        isPaused = !isPaused;
-        setPaused(isPaused);
-      },
+      STEPS.forEach((_, i) => hide(i));
+      void run(0);
     };
 
     // 화면에 들어오면 (글꼴이 준비된 뒤) 0.5초 쉬고 시작
     let started = false;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (started || !entries.some((e) => e.isIntersecting)) return;
+        if (disposed || started || !entries.some((e) => e.isIntersecting))
+          return;
         started = true;
         observer.disconnect();
         void wait(500, token).then((ok) => {
@@ -364,27 +402,30 @@ export function FuturesCone({
       },
       { threshold: 0.35 },
     );
-    void document.fonts.ready.then(() => observer.observe(svg));
+    void document.fonts.ready.then(() => {
+      if (!disposed) observer.observe(svg);
+    });
 
     return () => {
+      disposed = true;
       token++;
       observer.disconnect();
-      api.current = null;
+      replay.current = null;
       [...gs, layers, veil].forEach(cancelAll);
     };
   }, []);
 
   return (
-    <figure className={classNames("size-full", "flex flex-col gap-1")}>
+    <figure className={classNames("size-full")}>
       <svg
         ref={svgRef}
         viewBox={VIEW_BOX}
         role="img"
         aria-label={labels.label}
         cursor-label={labels.replay}
-        onClick={() => api.current?.jump(0)}
+        onClick={() => replay.current?.()}
         className={classNames(
-          "min-h-0 w-full flex-1",
+          "size-full",
           // 바탕 사각형 · 그림이 보이는 영역보다 커서, SVG 상자 밖으로 넘치지 않게 잘라 둠 (기본 overflow: hidden)
           "cursor-pointer",
           "font-neuehaas font-medium",
@@ -421,7 +462,7 @@ export function FuturesCone({
           {REVEALS.map((reveal, i) => (
             <mask
               key={i}
-              id={`fc-reveal-${i + 1}`}
+              id={`fc-reveal-${i}`}
               maskUnits="userSpaceOnUse"
               x="0"
               y="0"
@@ -444,15 +485,14 @@ export function FuturesCone({
         {/* 카드색 바탕 + 흰 바탕 그림을 곱하기로 얹음 (흰색은 카드색이 되고 보라는 그대로) */}
         <rect width={W} height={H} className={classNames("fill-gray-100")} />
         <g className={classNames("mix-blend-multiply")}>
-          <image href={layerSrc(0)} width={W} height={H} />
           <g ref={layersRef}>
             {REVEALS.map((_, i) => (
               <image
                 key={i}
-                href={layerSrc(i + 1)}
+                href={layerSrc(i)}
                 width={W}
                 height={H}
-                mask={`url(#fc-reveal-${i + 1})`}
+                mask={`url(#fc-reveal-${i})`}
               />
             ))}
           </g>
@@ -467,7 +507,7 @@ export function FuturesCone({
           style={{ opacity: 0 }}
         />
 
-        {/* 1. Now · Then */}
+        {/* 1. Now → Then (선이 그려지며 원뿔이 됨) */}
         <g
           ref={(el) => {
             groupRefs.current[0] = el;
@@ -475,10 +515,10 @@ export function FuturesCone({
           aria-hidden
           style={{ opacity: 0 }}
         >
-          <Label x={430} y={800} anchor="end">
+          <Label x={430} y={798} anchor="end">
             Now
           </Label>
-          <Label x={988} y={125} anchor="start">
+          <Label x={988} y={123} anchor="start">
             Then
           </Label>
         </g>
@@ -493,25 +533,25 @@ export function FuturesCone({
         >
           <Leader d="M1225.46 370 L1320 370" />
           <Anchor cx={1225.46} cy={370} />
-          <Label x={1334} y={385.5} anchor="start">
+          <Label x={1334} y={384} anchor="start">
             Possible
           </Label>
           <Leader d="M1196.8 440 L1320 440" />
           <Anchor cx={1196.8} cy={440} />
-          <Label x={1334} y={455.5} anchor="start">
+          <Label x={1334} y={454} anchor="start">
             Plausible
           </Label>
           <Leader d="M1165.87 510 L1320 510" />
           <Anchor cx={1165.87} cy={510} />
-          <Label x={1334} y={525.5} anchor="start">
+          <Label x={1334} y={524} anchor="start">
             Probable
           </Label>
           <Leader d="M1061.98 300 L1320 300" />
           <Anchor cx={1061.98} cy={300} />
-          <Label x={1334} y={315.5} anchor="start">
+          <Label x={1334} y={314} anchor="start">
             Preferable
           </Label>
-          <Label x={508} y={700} anchor="end" muted>
+          <Label x={508} y={698} anchor="end" muted>
             AI
           </Label>
         </g>
@@ -535,65 +575,16 @@ export function FuturesCone({
           <Anchor cx={1030.79} cy={321.59} big />
           <Leader d="M932.98 433.69 L848.34 238.16" />
           <Anchor cx={932.98} cy={433.69} />
-          <Label x={838} y={253} anchor="end">
+          <Label x={838} y={252} anchor="end">
             Backcasting
           </Label>
           <Leader d="M701.05 500.89 L685.05 474.89" />
           <Anchor cx={701.05} cy={500.89} />
-          <Label x={677} y={490} anchor="end">
+          <Label x={677} y={489} anchor="end">
             Prototype
           </Label>
         </g>
       </svg>
-
-      {/* 단계 눈금(누르면 그 단계부터) · 멈춤/재생 — 움직임 줄이기 설정이면 없음 */}
-      {reduce ? null : (
-        <div className={classNames("flex items-center justify-end gap-4")}>
-          <ol
-            aria-label={labels.stepsLabel}
-            className={classNames("flex items-center gap-1.5")}
-          >
-            {labels.steps.map((name, i) => (
-              <li key={name}>
-                <button
-                  type="button"
-                  aria-label={name}
-                  aria-current={step === i ? "step" : undefined}
-                  onClick={() => api.current?.jump(i)}
-                  className={classNames(
-                    "group/tick w-6 py-2.5",
-                    "cursor-pointer",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={classNames(
-                      "block h-0.5 rounded-full",
-                      "transition-colors duration-300",
-                      step === i
-                        ? "bg-[#2F2A4A]"
-                        : i <= seen
-                          ? "bg-[#B0A8EA]"
-                          : "bg-[#DCD9EE] group-hover/tick:bg-[#B0A8EA]",
-                    )}
-                  />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button
-            type="button"
-            onClick={() => api.current?.toggle()}
-            className={classNames(
-              "py-1",
-              "cursor-pointer",
-              "font-neuehaas text-xs font-medium text-[#2F2A4A] underline-offset-4 hover:underline",
-            )}
-          >
-            {paused ? labels.play : labels.pause}
-          </button>
-        </div>
-      )}
     </figure>
   );
 }

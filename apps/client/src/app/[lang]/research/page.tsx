@@ -88,7 +88,8 @@ export default async function ResearchIndexPage({
                         <span
                           className={classNames(
                             "mt-5 max-w-md",
-                            "text-sm leading-normal break-keep text-gray-500",
+                            // 넓은 화면 16px: 홈 About 본문 · 리서치 상세 설명 등 다른 본문과 같은 크기 (모바일 14px)
+                            "text-sm leading-normal break-keep text-gray-500 md:text-base",
                           )}
                         >
                           {localized(theme, "summary", lang)}
