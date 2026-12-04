@@ -27,7 +27,8 @@
     "levelScale": 0.12,
     "levelHaze": 0.35,
     "levelBrightness": 0.12,
-    "levelIntensity": 0.4
+    "levelIntensity": 0.4,
+    "panelBoost": 2.5
   },
   "motion": {
     "ease": 4,

@@ -281,7 +281,8 @@ export class TalkChat {
     const { phase } = this.view;
     if (phase === "speaking" && this.audio) {
       this.level += (this.audio.outputLevel() - this.level) * 0.35;
-    } else if (phase !== "hearing") {
+    } else if (phase !== "hearing" && phase !== "listening") {
+      // 듣는 중(listening · hearing)에는 onFrame 이 마이크 소리 크기로 채움
       this.level *= 0.85;
     }
     return this.level;
@@ -841,7 +842,8 @@ export class TalkChat {
     const now = performance.now();
     const dt = this.lastFrameAt ? Math.min(100, now - this.lastFrameAt) : 32;
     this.lastFrameAt = now;
-    if (this.view.phase === "hearing") {
+    // 마이크가 켜져 기다리는 동안(listening)에도 소리 크기를 구에 넘겨, 말하기 전부터 "듣고 있다"가 보이게
+    if (this.view.phase === "hearing" || this.view.phase === "listening") {
       let sum = 0;
       for (const v of frame) sum += v * v;
       this.level +=
