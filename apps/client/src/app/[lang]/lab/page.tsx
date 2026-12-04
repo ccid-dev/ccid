@@ -1,6 +1,5 @@
 import classNames from "classnames";
 import type { Metadata } from "next";
-import { HeroBackground } from "@/components/home";
 import { ROUTES } from "@/constants";
 import { hasLocale } from "@/i18n";
 import { getDictionary } from "@/i18n/server";
@@ -21,8 +20,9 @@ export async function generateMetadata({
 
 /**
  * Lab — 곧 공개 대문.
- * 홈 첫 화면과 같은 틀: 움직이는 그라디언트 배경 위, 아래에 큰 "Lab" (홈 "cciD" 와 같은 크기),
- * 바로 오른쪽에 소개 · 리서치로 가는 텍스트 버튼.
+ * 홈 첫 화면과 같은 틀: 큰 "Lab" (홈 "cciD" 와 같은 크기), 바로 오른쪽에 소개.
+ * 바탕은 푸터와 같은 진보라(#24202e) 한 색, 글자는 흰색(설명은 흰색 60%) — 헤더도 흰 글자가 되도록 data-header-tone="dark" (HeaderTone)
+ * 움직이는 그라디언트는 우선 뺌. 다시 넣을 때: <HeroBackground config={labBackground} /> (보라 톤 값은 lab-background.json 에 남겨 둠)
  */
 export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
   const { lang } = await params;
@@ -31,14 +31,16 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
 
   return (
     <div
+      data-header-tone="dark"
       className={classNames(
         "relative isolate min-h-[100svh]",
         "flex flex-col justify-center",
         "px-5 md:px-10",
         "pt-24 pb-14 md:pb-20",
+        "bg-[#24202e]",
+        "text-white",
       )}
     >
-      <HeroBackground />
       <div
         className={classNames(
           // 좁은 화면: 설명 → 글자 / 넓은 화면: 큰 "Lab" 바로 오른쪽 글자 윗선에 설명
@@ -69,7 +71,7 @@ export default async function LabPage({ params }: PageProps<"/[lang]/lab">) {
           <p
             className={classNames(
               "text-sm md:text-base 2xl:text-lg",
-              "leading-snug break-keep text-sub",
+              "leading-snug break-keep text-white/60",
             )}
           >
             {dict.lab.description}

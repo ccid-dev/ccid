@@ -333,7 +333,9 @@ export class BlobRenderer {
       // 움직임 줄이기: 바로 그 자리로
       clock.x = goal;
     } else {
-      const du = dt / Math.max(0.1, morph.duration);
+      // 열 때(커질 때)는 openDuration, 닫을 때는 duration — 같은 곡선이라 시간이 짧으면 속도 · 가속이 함께 커짐
+      const seconds = goal > clock.x ? morph.openDuration : morph.duration;
+      const du = dt / Math.max(0.1, seconds);
       clock.x =
         goal > clock.x
           ? Math.min(goal, clock.x + du)
@@ -448,6 +450,7 @@ export class BlobRenderer {
         rim: panel.rim * prog,
         rimWidth: panel.rimWidth,
         rimColor: this.cfg.flow.colorB,
+        rimBlur: panel.rimBlur * prog,
       },
     });
   }

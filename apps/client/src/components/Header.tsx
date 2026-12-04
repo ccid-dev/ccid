@@ -33,15 +33,16 @@ export async function Header() {
         화면이 아니라 헤더 기준으로 잡혀서 패널이 헤더 높이로 줄어듭니다.
       */}
       {/*
-        흰색 → 아래로 갈수록 투명: 헤더보다 40px 아래까지 내려와 자연스럽게 사라집니다.
+        흰색 → 아래로 갈수록 투명: 헤더보다 56px 아래까지 내려와 자연스럽게 사라집니다.
+        끝이 눈에 띄지 않게(피드백): 위쪽도 85%로 조금 옅게, 아래로는 꺾이는 곳 없이 점점 느리게 옅어지는 곡선(5단계)
         (헤더 밖으로 나온 부분이 아래 내용 클릭을 막지 않도록 pointer-events-none)
       */}
       {/* 진한 배경 위(data-tone=dark, HeaderTone)에서는 흰 흐림을 끄고 배경이 그대로 보이게 */}
       <div
         aria-hidden
         className={classNames(
-          "pointer-events-none absolute inset-x-0 top-0 -bottom-10 -z-10",
-          "bg-linear-to-b from-background/95 via-background/50 to-transparent",
+          "pointer-events-none absolute inset-x-0 top-0 -bottom-14 -z-10",
+          "bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--color-background)_85%,transparent),color-mix(in_srgb,var(--color-background)_62%,transparent)_30%,color-mix(in_srgb,var(--color-background)_36%,transparent)_55%,color-mix(in_srgb,var(--color-background)_13%,transparent)_78%,transparent)]",
           "transition-opacity duration-300 group-data-[tone=dark]/header:opacity-0",
         )}
       />

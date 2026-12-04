@@ -54,11 +54,12 @@ export function HomeHeroOrb({ description }: { description: string }) {
           )}
           // 글자 안은 흰 단색 · 선명하게 (흰 빛 번짐 없음)
           letterClassName={classNames("text-white")}
-          // 글자 뒤: 오른쪽 아래 사선으로 비껴 앉은 흐린 그라디언트 글자 (그림자처럼) — 비껴 앉은 거리 · 흐림을 예전의 절반으로
+          // 글자 뒤: 오른쪽 아래 사선으로 비껴 앉은 흐린 그라디언트 글자 (그림자처럼)
+          // 세기 · 투명도를 낮춤 (피드백): 비껴 앉은 거리 0.0175/0.0225em → 0.012/0.015em · 불투명도 90% → 50%
           shadowClassName={classNames(
-            "translate-x-[0.0175em] translate-y-[0.0225em] blur-[5px]",
+            "translate-x-[0.012em] translate-y-[0.015em] blur-[5px]",
             "bg-linear-to-br from-[#c4a6ff] via-[#7f6bff] to-[#5ea7ff] bg-clip-text",
-            "text-transparent opacity-90",
+            "text-transparent opacity-50",
           )}
         />
         <div className={classNames("max-w-100", "flex flex-col gap-3.5")}>

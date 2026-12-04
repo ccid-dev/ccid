@@ -18,9 +18,10 @@
     "radius": 28,
     "fill": 1.15,
     "veil": 0.25,
-    "fit": 1.2,
-    "rim": 0.55,
-    "rimWidth": 90
+    "fit": 1.55,
+    "rim": 0.4,
+    "rimWidth": 56,
+    "rimBlur": 18
   },
   "voice": {
     "levelScale": 0.12,
@@ -34,6 +35,7 @@
   },
   "morph": {
     "duration": 0.6,
+    "openDuration": 0.4,
     "stretch": 0.1,
     "wobble": 0.2,
     "neck": 32,

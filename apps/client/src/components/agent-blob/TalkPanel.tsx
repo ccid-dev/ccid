@@ -172,6 +172,8 @@ export function TalkPanel({
 
     // 에이전트의 대답: 문장마다 새 줄. 지금 말하는 칸은 단어가 하나씩 떠오르고, 말하는 동안 앞 줄은 옅어집니다.
     const live = t.id === view.liveId;
+    // 첫 인사(맨 처음 칸): 글자가 다 떠오른 뒤 빛이 한 번 쓸고 지나감 (창을 열 때마다 한 번, 움직임 줄이기면 없음)
+    const glare = !reduce && !t.notice && t.id === view.turns[0]?.id;
     return (
       <div
         key={t.id}
@@ -187,10 +189,28 @@ export function TalkPanel({
           <p
             key={i}
             className={classNames(
+              "relative",
               "transition-opacity duration-500",
               live && i < t.lines.length - 1 && "opacity-40",
             )}
           >
+            {/*
+              빛 쓸기(glare sweep): 같은 글을 위에 한 겹 더 놓고, 글자 모양으로 자른 흰 띠를 왼쪽 → 오른쪽으로 한 번 옮김.
+              아래 글(단어마다 흐림 → 또렷)과 따로 그려서 그 애니메이션을 건드리지 않음. 창이 열리고 1.8초 뒤 시작, 줄마다 0.2초씩 늦게.
+            */}
+            {glare && (
+              <span
+                aria-hidden
+                style={{ animationDelay: `${1.8 + i * 0.2}s` }}
+                className={classNames(
+                  "pointer-events-none absolute inset-0",
+                  "bg-[linear-gradient(105deg,transparent_42%,rgb(255_255_255/0.95)_50%,transparent_58%)] bg-size-[250%_100%] bg-clip-text animate-glare-sweep motion-reduce:hidden",
+                  "text-transparent",
+                )}
+              >
+                {line}
+              </span>
+            )}
             {line.split(/(?<= )/).map((w, j) =>
               live && !reduce ? (
                 <motion.span
@@ -283,9 +303,10 @@ export function TalkPanel({
         </div>
       </div>
 
+      {/* 상태 글 · 아래쪽 줄도 대답 글과 같은 시작점(좌우 12px 안쪽)에 맞춤 */}
       <p
         aria-live="polite"
-        className={classNames("min-h-5", "text-sm text-sub")}
+        className={classNames("min-h-5", "px-3", "text-sm text-sub")}
       >
         {status}
       </p>
@@ -339,29 +360,27 @@ export function TalkPanel({
       )}
 
       {/*
-        입력 상자: 추천 질문(아직 고르지 않은 것) + 입력 줄
-        글라스모피즘: 살짝 비치는 흰색(40%) + 뒤 흐림 · 채도 올림 + 안쪽 가는 흰 빛 테두리와 옅은 보라 그림자로 떠 있는 유리판처럼
+        아래쪽: 추천 질문(아직 고르지 않은 것) + 입력 줄 — 감싸는 상자는 보이지 않게 (바탕 · 그림자 없음)
+        시작점은 위 대답 글("안녕하세요"의 "안")과 같게 좌우 12px 안쪽 (px-3)
+        글라스모피즘(추천 질문 · 입력칸): 살짝 비치는 흰색 + 뒤 흐림 · 채도 올림 + 옅은 보라 그림자로 떠 있는 유리 조각처럼 (흰 테두리선은 없음)
       */}
-      <div
-        className={classNames(
-          "p-1.5",
-          "rounded-2xl bg-white/40 backdrop-blur-xl backdrop-saturate-150",
-          "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.55),inset_0_1px_0_rgb(255_255_255/0.7),0_12px_32px_-16px_rgb(70_40_160/0.35)]",
-        )}
-      >
+      <div className={classNames("flex flex-col gap-2", "px-3")}>
         {remaining.length > 0 && !view.ended && (
           <ul
             aria-label={labels.suggestions}
-            className={classNames("flex flex-wrap gap-1.5", "p-1 pb-2")}
+            className={classNames("flex flex-wrap gap-1.5")}
           >
             {remaining.map(({ s, i }) => (
               <li key={s.ko}>
+                {/* 추천 질문: 작은 유리 조각 (누르면 살짝 눌림) */}
                 <button
                   type="button"
                   onClick={() => onChoose(i)}
                   className={classNames(
                     "px-3 py-1.5",
-                    "rounded-lg bg-white/70 transition hover:bg-white",
+                    "rounded-lg bg-white/35 backdrop-blur-md backdrop-saturate-150",
+                    "shadow-[0_6px_16px_-10px_rgb(70_40_160/0.4)]",
+                    "transition-[background-color,scale] duration-150 ease-out hover:bg-white/60 active:scale-97",
                     "text-sm text-primary",
                   )}
                 >
@@ -371,9 +390,10 @@ export function TalkPanel({
             ))}
           </ul>
         )}
+        {/* 입력 줄: 감싸는 상자 없이 입력칸 · 마이크 · 보내기를 나란히 (입력칸은 추천 질문과 같은 유리 · 마이크는 흰 원) */}
         <form
           onSubmit={submit}
-          className={classNames("flex items-center gap-2", "pl-2.5")}
+          className={classNames("flex items-center gap-2")}
         >
           <input
             ref={inputRef}
@@ -384,12 +404,15 @@ export function TalkPanel({
             aria-label={labels.placeholder}
             maxLength={600}
             className={classNames(
-              "min-w-0 flex-1",
-              "bg-transparent outline-none",
+              "h-9 min-w-0 flex-1",
+              "px-3.5",
+              "rounded-lg bg-white/35 backdrop-blur-md backdrop-saturate-150 outline-none",
+              "shadow-[0_6px_16px_-10px_rgb(70_40_160/0.4)]",
+              "transition-[background-color] duration-150 ease-out focus:bg-white/60",
               "text-base text-main placeholder:text-mute",
             )}
           />
-          {/* 마이크: 켜져 있으면 진한 바탕 (누르면 끔) */}
+          {/* 마이크: 흰 원형(85%) · 켜져 있으면 진한 바탕 (누르면 끔) */}
           <button
             type="button"
             onClick={() => void micClick()}
@@ -400,10 +423,14 @@ export function TalkPanel({
             className={classNames(
               "size-9 shrink-0",
               "flex items-center justify-center",
-              "rounded-lg transition disabled:opacity-40",
+              "rounded-full transition-[background-color,scale,opacity] duration-150 ease-out active:scale-95 disabled:opacity-40",
               view.voice
                 ? "bg-primary text-white hover:opacity-90"
-                : "bg-white/70 text-primary hover:bg-white",
+                : [
+                    "bg-white/85 hover:bg-white",
+                    "shadow-[0_6px_16px_-10px_rgb(70_40_160/0.4)]",
+                    "text-primary",
+                  ],
             )}
           >
             <MicIcon />
@@ -412,7 +439,8 @@ export function TalkPanel({
             type="submit"
             disabled={view.ended || !text.trim()}
             className={classNames(
-              "px-3 py-2",
+              "h-9",
+              "px-3",
               "rounded-lg bg-primary transition hover:opacity-90 disabled:opacity-40",
               "text-sm text-white",
             )}

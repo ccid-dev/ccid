@@ -1,0 +1,55 @@
+{
+  "intensity": 3,
+  "motion": {
+    "speed": 5,
+    "drift": 2,
+    "wave": 2,
+    "colorShift": 1,
+    "cursorStrength": 2,
+    "cursorSpeed": 1,
+    "scrollStrength": 1
+  },
+  "band": [
+    {
+      "position": 0,
+      "color": "#C79EFF",
+      "opacity": 0.22
+    },
+    {
+      "position": 0.438,
+      "color": "#8178FF",
+      "opacity": 0.18
+    },
+    {
+      "position": 0.549,
+      "color": "#F0A6FF",
+      "opacity": 0.13
+    },
+    {
+      "position": 1,
+      "color": "#C79EFF",
+      "opacity": 0.22
+    }
+  ],
+  "circle": {
+    "opacity": 0.06,
+    "stops": [
+      {
+        "position": 0.163,
+        "color": "#B36BFF"
+      },
+      {
+        "position": 0.567,
+        "color": "#E1C8FF"
+      },
+      {
+        "position": 1,
+        "color": "#6F5BFF"
+      }
+    ]
+  },
+  "fade": {
+    "top": 18,
+    "bottom": 72
+  }
+}

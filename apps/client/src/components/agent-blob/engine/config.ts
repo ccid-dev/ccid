@@ -100,6 +100,8 @@ export interface BlobBase {
     rim: number;
     /** 가장자리 보라가 안쪽으로 옅어지며 들어오는 폭 (px) */
     rimWidth: number;
+    /** 가장자리 쪽 구 그림을 흐리는 정도 (px) — 둘레에서 가장 흐리고 안쪽(폭 × 1.5)으로 갈수록 또렷 */
+    rimBlur: number;
   };
   /** 음성 크기(0–1)에 따른 반응 — listening · speaking 일 때 */
   voice: {
@@ -117,8 +119,10 @@ export interface BlobBase {
    * 시간 곡선은 앞뒤가 대칭(ease-in-out)이라 닫기는 열기를 정확히 거꾸로 재생한 모습입니다.
    */
   morph: {
-    /** 열고 닫는 데 걸리는 시간 (초). 열기와 닫기가 같은 곡선을 거꾸로 재생함 */
+    /** 닫는 데 걸리는 시간 (초). 열기와 닫기는 같은 곡선을 거꾸로 재생함 */
     duration: number;
+    /** 여는(커지는) 데 걸리는 시간 (초) — 짧을수록 커지는 속도 · 가속이 모두 커짐 (가속은 시간² 에 반비례) */
+    openDuration: number;
     /** 0–1. 움직이는 방향으로 늘어나는 정도 (squash & stretch) */
     stretch: number;
     /** 0–1. 가장자리가 젤리처럼 출렁이는 정도 */

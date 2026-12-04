@@ -26,6 +26,12 @@
     0.6s both;
   --animate-scroll-hint-arrow: scroll-hint-arrow 2.2s
     cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  /*
+   * 에이전트 첫 인사 글자 위로 빛이 한 번 쓸고 지나감 (components/agent-blob/TalkPanel.tsx)
+   * 글자 모양으로 자른(bg-clip-text) 흰 띠 그라디언트를 왼쪽 → 오른쪽으로 옮김 (배경 크기 250% 기준)
+   * 너무 빠르다는 피드백으로 1.1초 → 2초
+   */
+  --animate-glare-sweep: glare-sweep 2s cubic-bezier(0.45, 0, 0.2, 1) both;
 
   @keyframes marquee {
     from {
@@ -46,6 +52,16 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+
+  @keyframes glare-sweep {
+    from {
+      background-position: 150% 0;
+    }
+
+    to {
+      background-position: -50% 0;
     }
   }
 

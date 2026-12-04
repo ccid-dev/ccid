@@ -286,6 +286,14 @@ export const BASE_GROUPS: {
         max: 120,
         step: 1,
       },
+      {
+        key: "rimBlur",
+        label: "가장자리 흐림",
+        hint: "창 둘레 쪽 구 그림을 흐리는 정도 (px) — 둘레에서 가장 흐리고 안쪽으로 갈수록 또렷 (0 = 끔)",
+        min: 0,
+        max: 48,
+        step: 1,
+      },
     ],
   },
   {
@@ -293,9 +301,17 @@ export const BASE_GROUPS: {
     section: "morph",
     fields: [
       {
+        key: "openDuration",
+        label: "여는 시간 (초)",
+        hint: "구 → 창으로 커지는 데 걸리는 시간. 짧을수록 커지는 속도와 가속이 함께 커짐",
+        min: 0.2,
+        max: 3,
+        step: 0.05,
+      },
+      {
         key: "duration",
-        label: "열고 닫는 시간 (초)",
-        hint: "구 ↔ 창이 바뀌는 데 걸리는 시간. 열기와 닫기가 같은 곡선을 거꾸로 재생함 (천천히 시작 → 빨라졌다가 → 천천히 멈춤)",
+        label: "닫는 시간 (초)",
+        hint: "창 → 구로 돌아가는 데 걸리는 시간. 여는 곡선을 거꾸로 재생함",
         min: 0.3,
         max: 3,
         step: 0.05,

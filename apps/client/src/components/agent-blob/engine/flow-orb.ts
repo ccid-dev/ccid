@@ -65,6 +65,8 @@ export interface FlowOrbMask {
   rim: number;
   rimWidth: number;
   rimColor: string;
+  /** 가장자리 쪽 구 그림을 흐리는 정도(px) — 창 둘레에서 가장 흐리고 안쪽으로 갈수록 또렷해짐 */
+  rimBlur: number;
   /**
    * 구 그림을 읽는 배율 (가로 · 세로). [1, 1] = 화면 그대로(구가 그려진 자리와 같은 자리를 읽음).
    * 1 보다 크면 창 가장자리 쪽에서 그림의 더 바깥을 읽음 → 구 한 장이 창 모양에 맞춰 늘어나 보임 (창이 구의 "그림"이 됨)
@@ -98,6 +100,7 @@ uniform float uEdge;
 uniform float uRim;
 uniform float uRimWidth;
 uniform vec3 uRimColor;
+uniform float uRimBlur;
 uniform float uPx;
 uniform vec2 uSrcScale;
 uniform vec2 uRes;
@@ -122,9 +125,12 @@ float sdRoundBoxSoft(vec2 p, vec2 b, float r, float k) {
   return length(max(q, 0.0)) + min(inner, 0.0) - r;
 }
 
+// 구 그림 읽기: 창 중심에서 떨어진 만큼에 배율을 곱한 자리의 그림을 가져옴 (배율 1 이면 화면 그대로)
+vec4 sceneAt(vec2 frag) {
+  return texture2D(tScene, (uCenter + (frag - uCenter) * uSrcScale) / uRes);
+}
+
 void main() {
-  // 구 그림 읽기: 창 중심에서 떨어진 만큼에 배율을 곱한 자리의 그림을 가져옴 (배율 1 이면 화면 그대로)
-  vec4 col = texture2D(tScene, (uCenter + (gl_FragCoord.xy - uCenter) * uSrcScale) / uRes);
   vec2 p = gl_FragCoord.xy - uCenter;
   vec2 perp = vec2(-uDir.y, uDir.x);
   vec2 q = uDir * dot(p, uDir) / uStretch + perp * dot(p, perp) * uStretch;
@@ -134,15 +140,31 @@ void main() {
   float d = sdRoundBox(q, uHalf, uRadius) - wob;
   if (uTail.z > 0.5) d = smin(d, tailD, uNeck);
   float inside = clamp(0.5 - d / (1.2 * uPx), 0.0, 1.0);
+  // 창 둘레에서 안쪽으로 잰 거리 (모서리에서도 둥글게 이어지는 거리)
+  float dr = sdRoundBoxSoft(q, uHalf, uRadius, uRimWidth) - wob;
+  if (uTail.z > 0.5) dr = smin(dr, tailD, uNeck);
+
+  // 가장자리 흐림: 창 둘레에서 가장 흐리고(uRimBlur px) 안쪽으로 갈수록 또렷해짐 — 그림이 가장자리에서 맺혀 보이지 않게
+  vec4 col = sceneAt(gl_FragCoord.xy);
+  float blurR = uRimBlur * inside * (1.0 - smoothstep(0.0, uRimWidth * 1.5, -dr));
+  if (blurR > 0.5) {
+    vec4 sum = col;
+    for (int i = 0; i < 16; i++) {
+      // 해바라기 배치(황금각)로 원 안에 고르게 흩어 읽기
+      float fi = float(i);
+      float r = sqrt((fi + 0.5) / 16.0) * blurR;
+      float t = fi * 2.39996;
+      sum += sceneAt(gl_FragCoord.xy + vec2(cos(t), sin(t)) * r);
+    }
+    col = sum / 17.0;
+  }
 
   float v = uVeil * inside;
   col = col * (1.0 - v) + vec4(v);
-  // 가장자리 보라: 창 둘레에서 안쪽으로 uRimWidth 만큼 보라가 깔림 (바깥선은 또렷, 안쪽으로 서서히 옅어짐) — 밝은 배경과 창이 구분되게
-  float dr = sdRoundBoxSoft(q, uHalf, uRadius, uRimWidth) - wob;
-  if (uTail.z > 0.5) dr = smin(dr, tailD, uNeck);
-  // 안쪽으로 옅어지는 곡선: 제곱으로 가장자리 쪽에 모이고 안쪽 끝은 길게 풀림 (띠처럼 끊겨 보이지 않게)
+  // 가장자리 보라: 창 둘레에서 안쪽으로 uRimWidth 만큼 보라가 깔림 — 밝은 배경과 창이 구분되게
+  // 곡선: 둘레 쪽은 평평하게 머물다 가운데쯤에서 옅어지고 안쪽 끝도 부드럽게 0 (둘레에서 급하게 꺾이면 엠보싱처럼 보임)
   float rimFade = 1.0 - smoothstep(0.0, uRimWidth, -dr);
-  float tint = uRim * inside * rimFade * rimFade;
+  float tint = uRim * inside * rimFade;
   col = col * (1.0 - tint) + vec4(uRimColor * tint, tint);
   float rim = uEdge * inside * (1.0 - smoothstep(0.0, 16.0 * uPx, -d));
   col = vec4(col.rgb + rim * col.a, col.a);
@@ -293,6 +315,7 @@ export function createFlowOrb(
     uRim: { value: 0 },
     uRimWidth: { value: 1 },
     uRimColor: { value: new THREE.Vector3() },
+    uRimBlur: { value: 0 },
     uPx: { value: 1 },
     uSrcScale: { value: new THREE.Vector2(1, 1) },
     uRes: { value: new THREE.Vector2(1, 1) },
@@ -410,6 +433,7 @@ export function createFlowOrb(
       u.uRim.value = mask.rim;
       u.uRimWidth.value = Math.max(1, mask.rimWidth * px);
       u.uRimColor.value.set(...hexToRgb(mask.rimColor));
+      u.uRimBlur.value = mask.rimBlur * px;
       u.uPx.value = px;
       u.uSrcScale.value.set(mask.srcScale[0], mask.srcScale[1]);
       u.uRes.value.set(bw, bh);
