@@ -10,6 +10,7 @@ export type Person = Tables<"people">;
 export const PERSON_CATEGORIES = [
   "director",
   "advisory_board",
+  "mentor",
   "former_advisor",
   "researcher",
   "intern",

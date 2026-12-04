@@ -104,27 +104,22 @@ export const en: Dictionary = {
       {
         name: "Experience Design",
         description:
-          "We design multi-sensory, context-aware experiences that foster meaningful engagement. Through the lens of cognitive science, behavioral insights, and interaction modeling, we craft seamless, adaptive, and immersive user journeys across digital ecosystems.",
+          "We design multi-sensory, context-aware experiences that foster meaningful engagement. Through the lens of cognitive science, behavioral insights, and interaction modeling, we connect product experience and customer experience into one seamless journey across every touchpoint.",
       },
       {
         name: "Interaction Design",
         description:
-          "We define how users interact with digital environments by designing intuitive behaviors, real-time system responses, and adaptive feedback loops. Our research-driven approach explores new interaction paradigms that extend beyond traditional interfaces, shaping the future of interactive systems.",
+          "We define how people and technology interact through behaviors, real-time responses, and feedback. With a focus on emotional interaction, we reach beyond screen-based products to robots and services, creating interactions people can genuinely connect with.",
       },
       {
-        name: "Generative AI",
+        name: "Agentic Design",
         description:
-          "We investigate how AI augments creativity, design workflows, and user interactions. From generative design tools to AI-assisted prototyping, we explore new forms of human-machine collaboration that push the boundaries of computational creativity and adaptive experiences.",
+          "We design how people work alongside AI agents that reason and act on their own. From AI-powered design pipelines and in-house tools built into an organization's workflow to conversational agents such as chatbots and voice assistants, we create AI experiences that work in real practice.",
       },
       {
         name: "AR/VR/XR Design",
         description:
           "Extended reality is reshaping perception, presence, and interaction. We design spatial computing experiences that redefine engagement in digital and hybrid spaces, experimenting with immersive storytelling, real-time interaction, and human-centered spatial interfaces.",
-      },
-      {
-        name: "Conversational Design",
-        description:
-          "We design AI-powered dialogue systems that enable natural, context-aware, and ethical human-machine interactions. By integrating natural language processing, multimodal interfaces, and behavioral insights, we push the boundaries of intelligent conversational experiences.",
       },
       {
         name: "Data Visualization",
@@ -191,7 +186,8 @@ export const en: Dictionary = {
     categories: {
       director: "Director",
       advisory_board: "Advisory Board",
-      former_advisor: "Former Advisors",
+      mentor: "Mentors",
+      former_advisor: "Former Advisors & Mentors",
       researcher: "Student Researchers",
       intern: "Research Interns",
       alumni: "Alumni",
