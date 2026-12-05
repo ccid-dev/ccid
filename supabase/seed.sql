@@ -108,11 +108,11 @@ former Art Korea Lab. Gen AI Lab Director', '', 'https://drive.google.com/thumbn
 Innovation Design Engineering', '', '', 4, true),
   ('mentor', 'Seonbin Yun', 'Data-driven Design', 'Royal College of Art MA
 Information Experience Design', '', '', 5, true),
-  ('advisory_board', 'Boram Lee', 'Design Thinking', 'Goldsmiths PhD 
-Mobile Experience Design', '', 'https://drive.google.com/thumbnail?id=1Wfiy1pPqjmuxX0-wLaBJ_mrKthVDv5df&sz=w1000', 4, true),
-  ('advisory_board', 'Jiyeon Lee', 'Speculative Design', 'KAIST PhD (ABD)
+  ('former_advisor', 'Boram Lee', 'Design Thinking', 'Goldsmiths PhD 
+Mobile Experience Design', '', 'https://drive.google.com/thumbnail?id=1Wfiy1pPqjmuxX0-wLaBJ_mrKthVDv5df&sz=w1000', 0, true),
+  ('former_advisor', 'Jiyeon Lee', 'Speculative Design', 'KAIST PhD (ABD)
 Domus Academy MA
-former Samsung Electronics. UX Designer', '', 'https://drive.google.com/thumbnail?id=1XnOm3hJUP6HO3Jc6azQv5O52B65aXj0Z&sz=w1000', 5, true),
+former Samsung Electronics. UX Designer', '', 'https://drive.google.com/thumbnail?id=1XnOm3hJUP6HO3Jc6azQv5O52B65aXj0Z&sz=w1000', 1, true),
   ('former_advisor', 'Yunhyeong Park', '', 'Royal College of Art MA
 Information Experience Design
 Samsung Electronics AI Creative Director', '', 'https://drive.google.com/thumbnail?id=1QCYqrja1JdQxiC-T3VQYBQvyFSlyB-Av&sz=w1000', 2, true),

@@ -186,7 +186,7 @@ export const en: Dictionary = {
     categories: {
       director: "Director",
       advisory_board: "Advisory Board",
-      mentor: "Mentors",
+      mentor: "Professional Mentors",
       former_advisor: "Former Advisors & Mentors",
       researcher: "Student Researchers",
       intern: "Research Interns",

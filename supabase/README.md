@@ -66,3 +66,4 @@ supabase/
 | `20261116210000_notice_comments.sql`     | 2026-11-16 | 공지 댓글 `notice_comments`(누구나 쓰기 · 본인/메인테이너 삭제) · 반응 `notice_reactions`(👍 ❤️ 🎉 👀 🙏, 한 사람이 종류별 한 번) · 이름 맞추기 확장                                              |
 | `20261124053750_talk_inquiries.sql`      | 2026-11-24 | 보이스 에이전트: 문의 보관 `inquiries`(사이트 서버가 secret key 로만 저장 · 메인테이너 읽기/상태/지우기, 같은 미리보기 중복 방지 key) · 하루 사용량 `talk_usage` + `talk_usage_bump()`(서버 전용) |
 | `20261204120000_people_mentor.sql`       | 2026-12-04 | 구성원 그룹에 멘토 `mentor` 추가(People 페이지 Advisory Board 아래 Mentors · category check 제약 교체), 이찬우 · 윤선빈을 자문위원 → 멘토로, 이보람 · 이지연을 전 자문위원 → 자문위원으로 옮김    |
+| `20261205034806_people_former_again.sql` | 2026-12-05 | 이보람 · 이지연을 자문위원 → 다시 전 자문위원으로 되돌림 (정렬 0 · 1, 전 자문위원 맨 앞)                                                                                                          |

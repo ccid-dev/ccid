@@ -22,7 +22,7 @@ export type PersonCategory = (typeof PERSON_CATEGORIES)[number];
 export const PERSON_CATEGORY_LABEL: Record<PersonCategory, string> = {
   director: "Director · 디렉터",
   advisory_board: "Advisory Board · 자문위원",
-  mentor: "Mentors · 멘토",
+  mentor: "Professional Mentors · 전문 멘토",
   former_advisor: "Former Advisors & Mentors · 전 자문위원 · 멘토",
   researcher: "Student Researchers · 연구원",
   intern: "Research Interns · 연구 인턴",
