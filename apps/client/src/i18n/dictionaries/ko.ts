@@ -189,7 +189,7 @@ export const ko = {
     profile: "약력 전체 보기",
     categories: {
       director: "Director",
-      advisory_board: "Advisory Board",
+      advisory_board: "Advisors & Mentors",
       mentor: "Professional Mentors",
       former_advisor: "Former Advisors & Mentors",
       researcher: "Student Researchers",
@@ -204,6 +204,44 @@ export const ko = {
     description:
       "연구실에서 만들고 있는 프로토타입, 도구, 작은 실험들을 한곳에 모으고 있습니다. 곧 공개됩니다.",
     research: "리서치 보기",
+  },
+  /** 내부용 진행 현황 (/work) */
+  work: {
+    title: "Work",
+    description:
+      "진행 중인 프로젝트가 기간의 어디쯤 와 있는지 보여 줍니다. 진행률은 시작일과 종료일로 계산합니다.",
+    updated: "시트 마지막 수정",
+    groups: {
+      active: "In progress",
+      upcoming: "Upcoming",
+      planning: "Planning",
+      done: "Completed",
+    },
+    today: "오늘",
+    daysLeft: "일 남음",
+    startsIn: "일 후 시작",
+    preparing: "준비 중",
+    noPeriod: "기간 미정",
+    ended: "종료",
+    period: "기간",
+    lead: "리드",
+    members: "참여",
+    start: "시작",
+    undecided: "미정",
+    otherCategory: "기타",
+    noMembers: "아직 배정된 사람이 없습니다.",
+    empty: "표시할 프로젝트가 없습니다.",
+    notConnected: "시트가 연결되지 않았습니다.",
+    failed: "시트를 불러오지 못했습니다. 잠시 후 새로 고침해 주세요.",
+    lock: {
+      description: "연구실 내부용 페이지입니다. 비밀번호를 입력해 주세요.",
+      label: "비밀번호",
+      submit: "열기",
+      wrong: "비밀번호가 맞지 않습니다. 다시 입력해 주세요.",
+      busy: "시도가 너무 많습니다. 10분 뒤에 다시 입력해 주세요.",
+      notReady:
+        "비밀번호가 아직 설정되지 않아 열 수 없습니다. 사이트 관리자에게 알려 주세요.",
+    },
   },
   notFound: {
     title: "페이지를 찾을 수 없습니다",

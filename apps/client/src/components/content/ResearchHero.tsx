@@ -6,6 +6,7 @@ import type { Swiper as SwiperInstance } from "swiper";
 import { A11y, Autoplay, Keyboard, Mousewheel } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
+import { IS_AGENT_VISIBLE } from "@/constants";
 
 /** 분야 번호 → 이미지 아래 그라데이션 색. 지금은 모든 분야가 진보라(#24202e, 이전 푸터 색) — 분야 색으로 되돌릴 땐 from-theme-NN/90 (클래스는 통째로 적어야 Tailwind 가 만들어 줍니다) */
 const GRADIENT: Record<number, string> = {
@@ -154,7 +155,7 @@ export function ResearchHero({
             // 중간 화면부터: 배너 높이 = min(화면 폭 × 912/1440, 화면 높이). 화면이 가로 7 : 세로 5 보다 넓으면 배너 아래 끝이
             //   구 높이(아래 88px) 안까지 내려옴 → 구 오른쪽 위치 32 + 구 56 + 바깥 여백 40 = 128px (pr-32)
             //   (구 위치 · 크기는 Layout.tsx 의 AgentBlob: right-5 · md:right-8, size 56)
-            "md:[@media(min-aspect-ratio:7/5)]:pr-32",
+            IS_AGENT_VISIBLE && "md:[@media(min-aspect-ratio:7/5)]:pr-32",
             // 흰 쪽수(01 / 15)가 읽히도록 아래에만 옅게
             "bg-linear-to-t to-transparent",
             GRADIENT[number] ?? "from-black/70",
@@ -167,7 +168,7 @@ export function ResearchHero({
               // 좁은 화면: 배너가 화면 62% 높이(최소 384px)라 보통은 구와 만나지 않음.
               //   화면 높이가 460px 이하(작은 폰을 가로로)일 때만 배너 아래 끝이 구 높이(아래 76px) 안까지 내려오므로 구를 피함
               //   구 오른쪽 위치 20 + 구 56 + 바깥 여백 20 = 96px → 상자 여백 20 에 76px 더 (mr-19)
-              "max-md:[@media(max-height:28.75rem)]:mr-19",
+              IS_AGENT_VISIBLE && "max-md:[@media(max-height:28.75rem)]:mr-19",
             )}
           >
             {arrow(-1)}

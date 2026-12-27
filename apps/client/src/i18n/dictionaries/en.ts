@@ -185,7 +185,7 @@ export const en: Dictionary = {
     profile: "Read full bio",
     categories: {
       director: "Director",
-      advisory_board: "Advisory Board",
+      advisory_board: "Advisors & Mentors",
       mentor: "Professional Mentors",
       former_advisor: "Former Advisors & Mentors",
       researcher: "Student Researchers",
@@ -200,6 +200,44 @@ export const en: Dictionary = {
     description:
       "We’re gathering the prototypes, tools, and small experiments in progress at the lab. Opening soon.",
     research: "Explore research",
+  },
+  work: {
+    title: "Work",
+    description:
+      "Where each project stands within its schedule. Progress is calculated from the start and end dates.",
+    updated: "Sheet last edited",
+    groups: {
+      active: "In progress",
+      upcoming: "Upcoming",
+      planning: "Planning",
+      done: "Completed",
+    },
+    today: "Today",
+    daysLeft: " days left",
+    startsIn: " days to start",
+    preparing: "Preparing",
+    noPeriod: "No dates yet",
+    ended: "Ended",
+    period: "Period",
+    lead: "Lead",
+    members: "Members",
+    start: "Start",
+    undecided: "To be decided",
+    otherCategory: "Other",
+    noMembers: "No one is assigned yet.",
+    empty: "There are no projects to show.",
+    notConnected: "The sheet is not connected.",
+    failed: "Could not load the sheet. Please refresh in a moment.",
+    lock: {
+      description:
+        "This page is for lab members. Please enter the password to continue.",
+      label: "Password",
+      submit: "Open",
+      wrong: "That password is not correct. Please try again.",
+      busy: "Too many attempts. Please try again in 10 minutes.",
+      notReady:
+        "The password has not been set, so this page cannot be opened. Please tell the site administrator.",
+    },
   },
   notFound: {
     title: "Page not found",

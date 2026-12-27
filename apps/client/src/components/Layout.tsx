@@ -1,5 +1,6 @@
 import classNames from "classnames";
 import type { ReactNode } from "react";
+import { IS_AGENT_VISIBLE } from "@/constants";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { websiteJsonLd } from "@/libs/seo";
 import { Footer } from "./Footer";
@@ -39,16 +40,18 @@ export async function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
-      {/* 에이전트 구: 누르면 대화 창(모달)으로 커짐 · 튜닝 페이지에서는 숨김 */}
-      <HideOnTunePages>
-        <AgentBlob
-          mode="agent"
-          labels={dict.agent}
-          lang={locale}
-          size={56}
-          className="fixed right-5 bottom-5 z-20 md:right-8 md:bottom-8"
-        />
-      </HideOnTunePages>
+      {/* 에이전트 구: 누르면 대화 창(모달)으로 커짐 · 튜닝 페이지에서는 숨김 · 보일지는 constants 의 IS_AGENT_VISIBLE */}
+      {IS_AGENT_VISIBLE ? (
+        <HideOnTunePages>
+          <AgentBlob
+            mode="agent"
+            labels={dict.agent}
+            lang={locale}
+            size={56}
+            className="fixed right-5 bottom-5 z-20 md:right-8 md:bottom-8"
+          />
+        </HideOnTunePages>
+      ) : null}
       {/* 페이지 전환: 유리처럼 흐려졌다가 새 페이지가 준비되면 선명해짐 */}
       <PageVeil />
       <CustomCursor />

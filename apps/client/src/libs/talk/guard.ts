@@ -25,7 +25,7 @@ interface Window {
 
 const buckets = new Map<string, { start: number; count: number }>();
 
-function clientIp(request: Request) {
+export function clientIp(request: Pick<Request, "headers">) {
   const forwarded = request.headers.get("x-forwarded-for");
   return (
     forwarded

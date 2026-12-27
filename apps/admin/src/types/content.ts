@@ -21,7 +21,7 @@ export type PersonCategory = (typeof PERSON_CATEGORIES)[number];
 /** 구성원 그룹 이름 (admin 표시용) */
 export const PERSON_CATEGORY_LABEL: Record<PersonCategory, string> = {
   director: "Director · 디렉터",
-  advisory_board: "Advisory Board · 자문위원",
+  advisory_board: "Advisors & Mentors · 자문위원 · 멘토",
   mentor: "Professional Mentors · 전문 멘토",
   former_advisor: "Former Advisors & Mentors · 전 자문위원 · 멘토",
   researcher: "Student Researchers · 연구원",

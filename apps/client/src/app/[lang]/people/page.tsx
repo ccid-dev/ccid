@@ -54,7 +54,7 @@ export default async function PeoplePage({
           {/*
             좁은 화면은 한 줄에 한 사람: 디렉터는 사진 위 · 글 아래로 화면 폭 전체, 나머지는 작은 사진 옆에 글
             디렉터는 넓은 화면에서도 한 줄 전체를 씀 (사진 · 글 2단)
-            넓은 화면 한 줄 인원: 자문(Advisory Board · Mentors · Former Advisors & Mentors) 6명 · 학생(연구원 · 인턴 · 졸업생) 8명
+            넓은 화면 한 줄 인원: 자문(Advisors & Mentors · Professional Mentors · Former Advisors & Mentors) 6명 · 학생(연구원 · 인턴 · 졸업생) 8명
           */}
           <ul
             className={classNames(

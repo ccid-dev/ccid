@@ -2,6 +2,8 @@
 
 에이전트 구(blob). 공통 레이아웃(`components/Layout.tsx`) 오른쪽 아래에 떠 있고, 누르면 대화 창으로 펼쳐집니다.
 
+**지금은 사이트에서 숨겨 두었습니다.** 다시 보이려면 `apps/client/src/constants/index.ts` 의 `IS_AGENT_VISIBLE` 을 `true` 로 바꿉니다. (`/agent-tune` 은 그대로 열립니다)
+
 ```tsx
 <AgentBlob />                                                // design 모드 (기본): 올림 · 누름 반응만
 <AgentBlob mode="agent" labels={dict.agent} lang={locale} /> // agent 모드: 누르면 대화 창 (글 · 목소리 대화)

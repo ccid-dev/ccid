@@ -11,6 +11,7 @@ import {
   HomeResearch,
   ScrollHint,
 } from "@/components/home";
+import { WorkHash } from "@/components/work";
 import { PARTNERS, ROUTES } from "@/constants";
 import { type Dictionary, hasLocale, type Locale, localePath } from "@/i18n";
 import { getDictionary } from "@/i18n/server";
@@ -41,6 +42,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
+      {/* /#work → 내부용 진행 현황 (링크 전용) */}
+      <WorkHash href={localePath(lang, ROUTES.work)} />
+
       {/* 첫 화면 ~ About: 진보라 그라디언트 · 큰 원 배경 한 장을 함께 깔고, 구역은 각자 그대로 (Figma home-gradient-layer) */}
       <HomeGradientLayer>
         {/* 첫 화면: "cciD." · 정식 명칭 · 소개 (Figma Frame 222) */}

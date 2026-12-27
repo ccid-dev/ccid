@@ -7,6 +7,8 @@ export const ROUTES = {
   projects: "/projects",
   people: "/people",
   lab: "/lab",
+  /** 내부용 진행 현황. 메뉴 · sitemap 에 넣지 않고 링크로만 엽니다. (/#work 로도 열림) */
+  work: "/work",
 } as const;
 
 type NavItem = {
@@ -32,6 +34,9 @@ export const NAV_EXTRA_ITEM: NavItem = {
   href: ROUTES.lab,
   isVisible: true, // 지금은 "곧 공개" 대문 페이지 (app/[lang]/lab)
 };
+
+/** 오른쪽 아래 에이전트 구를 보일지. 당분간 숨김 — 다시 보이려면 true (/agent-tune 조절 페이지는 그대로 열림) */
+export const IS_AGENT_VISIBLE: boolean = false;
 
 /** 푸터의 People 링크가 이동할 그룹 (People 페이지의 구역 id 와 같음) */
 export const FOOTER_PEOPLE_GROUPS = [
