@@ -245,7 +245,10 @@ function buildWork(
       locale === "en" && /[가-힣]/.test(row.name) && row.nameEn
         ? row.nameEn
         : row.name;
-    const members = row.members.map(({ id, role }) => lookup(id, role));
+    // 총괄은 모든 프로젝트에 같은 사람이라 화면에 적지 않음 (시트에는 그대로 둠)
+    const members = row.members
+      .filter(({ role }) => !role.startsWith("총괄"))
+      .map(({ id, role }) => lookup(id, role));
     const isPm = ({ role }: WorkPerson) => /^PM\b/i.test(role);
     const named = members.filter(isPm).map((person) => ({
       ...person,
