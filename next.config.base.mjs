@@ -77,5 +77,8 @@ export function createNextConfig({ frameOptions }) {
         "*.svg": svgrRule,
       },
     },
+    // 배포 빌드가 이전 빌드 캐시를 이어 쓰면 새로 쓴 Tailwind 클래스 · @keyframes 가 CSS 에서 빠질 수 있어 끕니다.
+    // (2026-12-27 분야 히어로의 디졸브가 배포본에서만 빠짐)
+    experimental: { turbopackFileSystemCacheForBuild: false },
   };
 }
