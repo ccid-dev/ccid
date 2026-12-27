@@ -8,9 +8,16 @@ import {
   type WorkProject,
 } from "@/libs/work";
 import { WorkBar } from "./WorkBar";
+import { WorkContacts } from "./WorkContacts";
 import { WorkPlanning } from "./WorkPlanning";
 
-const GROUPS: WorkGroup[] = ["active", "upcoming", "planning", "done"];
+const GROUPS: WorkGroup[] = [
+  "active",
+  "contact",
+  "upcoming",
+  "planning",
+  "done",
+];
 
 /** 시간축이 오늘 앞뒤로 최대 몇 달까지 넓어질지 (날짜를 잘못 적은 줄 하나가 축을 늘리지 않게) */
 const MAX_MONTHS = 12;
@@ -68,6 +75,7 @@ const position = (axis: Axis, day: string) =>
  * 좁은 화면은 시간축 대신 프로젝트마다 자기 기간의 막대 하나.
  * 줄을 누르면 정식 제목 · 기간 · 참여한 사람이 펼쳐집니다.
  * 날짜가 아직 없는 프로젝트(planning)는 막대 대신 구분별 팀 구성 목록으로 보여 줍니다. (WorkPlanning)
+ * 프로젝트 전에 연락 중인 곳(contact)은 회사별 담당 부서 목록입니다. (WorkContacts)
  */
 export function WorkTimeline({
   projects,
@@ -95,6 +103,8 @@ export function WorkTimeline({
               : (a.end || "9999").localeCompare(b.end || "9999"),
           );
         if (items.length === 0) return null;
+        if (group === "contact")
+          return <WorkContacts key={group} projects={items} dict={dict} />;
         if (group === "planning")
           return <WorkPlanning key={group} projects={items} dict={dict} />;
         return (

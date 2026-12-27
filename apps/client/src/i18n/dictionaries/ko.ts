@@ -213,6 +213,7 @@ export const ko = {
     updated: "시트 마지막 수정",
     groups: {
       active: "In progress",
+      contact: "In contact",
       upcoming: "Upcoming",
       planning: "Planning",
       done: "Completed",

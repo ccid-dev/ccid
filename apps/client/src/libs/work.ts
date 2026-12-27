@@ -22,9 +22,9 @@ type SheetProject = {
   end: string;
   /** 날짜로 적기 어려운 시작 시기 ("2027년 하반기"). 시트 description 칸의 "시작 시기: …" 줄 */
   startNote: string;
-  /** 구분 ("자체 프로젝트", "전시 프로젝트" …) */
+  /** 구분 ("자체 프로젝트", "전시 프로젝트" …). "In Contact" 이면 연락 중인 곳 */
   category: string;
-  /** 컨소시엄 · 협력기관 */
+  /** 컨소시엄 · 협력기관. 연락 중인 곳은 부서 · 담당자 */
   partner: string;
   leads: string[];
   members: { id: string; role: string }[];
@@ -33,8 +33,8 @@ type SheetProject = {
 
 export type WorkPerson = { name: string; role: string; image: string | null };
 
-/** planning = 아직 시작 · 종료 날짜가 없는 프로젝트 */
-export type WorkGroup = "active" | "upcoming" | "planning" | "done";
+/** contact = 프로젝트 전에 연락 중인 곳, planning = 아직 시작 · 종료 날짜가 없는 프로젝트 */
+export type WorkGroup = "active" | "contact" | "upcoming" | "planning" | "done";
 
 export type WorkProject = {
   id: string;
@@ -156,6 +156,7 @@ async function getPersonLookup(locale: Locale) {
 
 function groupOf(project: SheetProject, day: string): WorkGroup {
   if (project.status === "completed") return "done";
+  if (project.category.toLowerCase() === "in contact") return "contact";
   if (!project.start && !project.end) return "planning";
   if (project.status === "planning") return "upcoming";
   if (project.end && project.end < day) return "done";

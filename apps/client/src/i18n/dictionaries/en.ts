@@ -208,6 +208,7 @@ export const en: Dictionary = {
     updated: "Sheet last edited",
     groups: {
       active: "In progress",
+      contact: "In contact",
       upcoming: "Upcoming",
       planning: "Planning",
       done: "Completed",
