@@ -49,9 +49,12 @@ yarn db:reset     # supabase/migrations 전체 + seed.sql 적용
   - **WebP (기본)**: 긴 변 2400px 이하로 줄이고 WebP(품질 0.82)로 저장합니다. 투명 배경도 유지됩니다.
   - **PNG**: 로고 · 스티커처럼 PNG로 둬야 하는 이미지. 크기만 줄이고 PNG 그대로 저장합니다.
   - **GIF**: 움직이는 이미지. 원본 그대로 저장합니다.
+  - **MP4** (분야 이미지만): 소리 없는 짧은 영상. H.264 · 10MB 이하만 받고 원본 그대로 저장합니다. 첫 장면을 정지 화면(WebP)으로 함께 올리고, DB 에는 `themes/<uuid>.webp#video=themes/<uuid>.mp4` 로 적습니다. (`@repo/blocks` 의 `splitMedia`) 카드 · 목록에는 정지 화면이, 분야 페이지 맨 위 히어로(`ResearchHero`)에는 영상이 나옵니다.
 - 화면에서는 `libs/media.ts`의 `mediaUrl(key)`로 공개 주소를 만들고 일반 `<img>`로 보여줍니다. (이미 최적화된 이미지라 `next/image`를 쓰지 않습니다)
 - **다른 저장소로 옮길 때:** 같은 키로 파일을 복사하고 `NEXT_PUBLIC_MEDIA_URL`에 새 공개 주소를 넣으면 화면 쪽은 끝납니다. admin 업로드(`libs/upload.ts`)만 새 저장소 방식으로 바꾸면 됩니다.
 - admin에서 이미지를 목록에서 빼도 저장소의 파일은 지워지지 않습니다.
+
+분야 페이지 히어로는 디졸브로 저절로 넘어갑니다. 이미지는 3.8초 뒤, 영상은 영상 길이만큼 뒤(되풀이하기 전)에 다음 장면으로 넘어갑니다. admin 분야 편집에서 "움직임"을 켠 이미지는 머무는 동안 아주 천천히 확대 · 이동합니다. (키 뒤에 `#drift`) 시간은 `apps/client/src/components/content/ResearchHero.tsx` 맨 위 상수에서 바꿉니다.
 
 ## 환경변수
 
@@ -238,6 +241,7 @@ Adobe Fonts 웹 프로젝트의 허용 도메인에 배포 도메인과 `localho
 - 비밀번호와 시트 연결(Apps Script 주소 · 비밀 문자열)은 **admin → Work Page** 에서 메인테이너가 정합니다. Vercel 이나 `.env.local` 에 넣을 값은 없습니다. 저장한 값은 관리자도 다시 볼 수 없습니다.
 - 비밀번호 확인과 시트 읽기는 Supabase Edge Function `work` 가 합니다. 고치면 따로 배포해야 합니다. ([supabase/README.md](supabase/README.md) "Edge Function")
 - 내용은 연구실 운영 시트의 `ops_projects` 탭에서 고칩니다. 최대 5분 뒤 반영됩니다.
+- 시트에는 있지만 화면에서 가린 예전 프로젝트는 `libs/work.ts` 의 `HIDDEN_PROJECTS` 에 있습니다. 시트에 새로 넣은 프로젝트는 바로 보입니다.
 - 진행률은 시작일 · 종료일로 계산합니다. 종료일이 지나면 Completed, 상태가 `planning` 이면 Upcoming 으로 갑니다.
 - 시작일과 종료일이 모두 비어 있으면 Planning 에 구분(`category`)별 팀 구성으로 나옵니다. "2027년 하반기" 처럼 날짜로 적기 어려운 시작 시기는 `description` 칸에 `시작 시기: 2027년 하반기` 한 줄로 적습니다.
 - 메모 · 연락 기록 · 이메일 같은 칸은 Edge Function 에서 걸러 보내지 않습니다. 칸을 늘릴 때는 `libs/work.ts` 의 주석을 먼저 읽어 주세요.

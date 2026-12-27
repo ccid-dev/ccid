@@ -26,7 +26,15 @@ import {
   type ReactNode,
 } from "react";
 import classNames from "classnames";
-import { CroppedImage, splitCrop, withCrop, type CropArea } from "@repo/blocks";
+import {
+  CroppedImage,
+  splitCrop,
+  splitMedia,
+  withCrop,
+  withDrift,
+  withVideo,
+  type CropArea,
+} from "@repo/blocks";
 import {
   Button,
   IMAGE_ASPECTS,
@@ -40,8 +48,11 @@ import { useMarkDirty } from "./editor";
 import { ImageEditor } from "./ImageEditor";
 import {
   formatBytes,
-  UPLOAD_FORMATS,
+  IMAGE_FORMATS,
+  MEDIA_FORMATS,
+  prepareVideo,
   uploadImage,
+  uploadVideo,
   type UploadFormat,
 } from "@/libs/upload";
 
@@ -104,16 +115,18 @@ function IconButton({
   );
 }
 
-/** 업로드 형식 고르기: WebP(자동 최적화) · PNG · GIF — 회색 칸 안의 버튼 묶음 */
+/** 업로드 형식 고르기: WebP(자동 최적화) · PNG · GIF (· MP4) — 회색 칸 안의 버튼 묶음 */
 function FormatPicker({
+  formats = IMAGE_FORMATS,
   value,
   onChange,
 }: {
+  formats?: typeof IMAGE_FORMATS;
   value: UploadFormat;
   onChange: (format: UploadFormat) => void;
 }) {
   const name = useId();
-  const current = UPLOAD_FORMATS.find((f) => f.value === value);
+  const current = formats.find((f) => f.value === value);
   return (
     <fieldset className={classNames("flex flex-wrap items-center gap-3")}>
       <legend className={classNames("sr-only")}>업로드 형식</legend>
@@ -124,7 +137,7 @@ function FormatPicker({
           "rounded-xl bg-white",
         )}
       >
-        {UPLOAD_FORMATS.map((format) => (
+        {formats.map((format) => (
           <label
             key={format.value}
             className={classNames(
@@ -205,6 +218,7 @@ function useImageEditor(ratio: ImageRatio) {
  * 파일 고르기 → 크롭 도구 → 최적화 → 업로드. 올리는 동안 로딩 팝업을 띄웁니다.
  * 원본(최적화본)을 올리고, 고른 영역은 키 끝에 #crop=… 으로 적습니다.
  * 크롭 도구에서 취소한 파일은 올리지 않습니다.
+ * 영상(MP4)은 첫 장면을 정지 화면으로 만들어 크롭하고, 정지 화면 키 뒤에 #video=… 로 영상 키를 적습니다.
  */
 function useUpload(
   folder: string,
@@ -221,7 +235,8 @@ function useUpload(
   const markDirty = useMarkDirty();
   const { edit, editor } = useImageEditor(ratio);
 
-  const accept = UPLOAD_FORMATS.find((f) => f.value === format)!.accept;
+  const accept = MEDIA_FORMATS.find((f) => f.value === format)!.accept;
+  const isVideo = format === "mp4";
 
   const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
@@ -229,16 +244,27 @@ function useUpload(
     if (!files.length) return;
 
     // 1. 한 장씩 크롭 영역 고르기
-    const picked: { file: File; crop: CropArea }[] = [];
+    const picked: { file: File; image: File; crop: CropArea }[] = [];
     for (const [index, file] of files.entries()) {
-      const preview = URL.createObjectURL(file);
+      let image = file;
+      if (isVideo) {
+        try {
+          image = await prepareVideo(file);
+        } catch (e) {
+          toast.error(
+            `${file.name} — ${e instanceof Error ? e.message : "영상을 읽지 못했습니다."}`,
+          );
+          continue;
+        }
+      }
+      const preview = URL.createObjectURL(image);
       const crop = await edit(
         preview,
         null,
         files.length > 1 ? `${index + 1} / ${files.length}` : undefined,
       );
       URL.revokeObjectURL(preview);
-      if (crop) picked.push({ file, crop });
+      if (crop) picked.push({ file, image, crop });
     }
     if (!picked.length) return;
 
@@ -247,28 +273,35 @@ function useUpload(
     let before = 0;
     let after = 0;
     try {
-      for (const [index, { file, crop }] of picked.entries()) {
+      for (const [index, { file, image, crop }] of picked.entries()) {
         setProgress({
           index: index + 1,
           total: picked.length,
           name: file.name,
         });
-        const uploaded = await uploadImage(file, folder, format);
-        values.push(withCrop(uploaded.key, crop));
-        before += uploaded.originalSize;
-        after += uploaded.size;
+        if (isVideo) {
+          const video = await uploadVideo(file, folder);
+          const poster = await uploadImage(image, folder);
+          values.push(withCrop(withVideo(poster.key, video.key), crop));
+          after += video.size;
+        } else {
+          const uploaded = await uploadImage(file, folder, format);
+          values.push(withCrop(uploaded.key, crop));
+          before += uploaded.originalSize;
+          after += uploaded.size;
+        }
       }
     } catch (e) {
-      toast.error(
-        e instanceof Error ? e.message : "이미지를 올리지 못했습니다.",
-      );
+      toast.error(e instanceof Error ? e.message : "파일을 올리지 못했습니다.");
     } finally {
       setProgress(undefined);
       if (values.length) {
         onUploaded(values);
         markDirty();
         toast(
-          `${values.length}장 올림 · ${formatBytes(before)} → ${formatBytes(after)}`,
+          isVideo
+            ? `영상 ${values.length}개 올림 · ${formatBytes(after)}`
+            : `${values.length}장 올림 · ${formatBytes(before)} → ${formatBytes(after)}`,
         );
       }
     }
@@ -290,9 +323,11 @@ function useUpload(
       <LoadingOverlay
         open={Boolean(progress)}
         message={
-          format === "webp"
-            ? "이미지를 최적화해서 올리는 중"
-            : "이미지를 올리는 중"
+          isVideo
+            ? "영상을 올리는 중"
+            : format === "webp"
+              ? "이미지를 최적화해서 올리는 중"
+              : "이미지를 올리는 중"
         }
         detail={
           progress
@@ -432,6 +467,9 @@ export function ImageField({
   );
 }
 
+/** 목록에서 한 칸을 가리키는 이름 = 이미지 키. (크롭 · 움직임을 바꿔도 그대로라 누르던 버튼을 잃지 않음) */
+const tileId = (value: string) => splitMedia(value).key;
+
 /** 여러 장 목록의 한 칸: 끌어서 순서 바꾸기 · 편집 · 빼기 */
 function SortableTile({
   value,
@@ -439,12 +477,15 @@ function SortableTile({
   ratio,
   onEdit,
   onRemove,
+  onDrift,
 }: {
   value: string;
   index: number;
   ratio: ImageRatio;
   onEdit: () => void;
   onRemove: () => void;
+  /** 이미지를 천천히 확대 · 이동할지 켜고 끔 (히어로에 쓰는 목록만) */
+  onDrift?: (drift: boolean) => void;
 }) {
   const {
     attributes,
@@ -453,14 +494,15 @@ function SortableTile({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: value });
+  } = useSortable({ id: tileId(value) });
+  const { video, drift } = splitMedia(value);
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
       {...listeners}
-      aria-label={`이미지 ${index + 1} — 끌어서 순서를 바꿉니다`}
+      aria-label={`${video ? "영상" : "이미지"} ${index + 1} — 끌어서 순서를 바꿉니다`}
       className={classNames(
         "relative",
         "cursor-grab touch-none outline-none active:cursor-grabbing",
@@ -494,6 +536,45 @@ function SortableTile({
       >
         {index === 0 ? "대표" : String(index + 1).padStart(2, "0")}
       </span>
+      {video ? (
+        <span
+          aria-hidden
+          className={classNames(
+            "h-6",
+            "absolute bottom-2 left-2 inline-flex items-center",
+            "px-2",
+            "rounded-full bg-white/90 backdrop-blur",
+            "text-[11px] font-medium text-main",
+          )}
+        >
+          영상
+        </span>
+      ) : onDrift ? (
+        <button
+          type="button"
+          aria-pressed={drift}
+          title="사이트에서 아주 천천히 확대 · 이동합니다"
+          onClick={() => onDrift(!drift)}
+          // 끌어서 순서 바꾸기와 겹치지 않게
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          className={classNames(
+            "h-7",
+            "absolute bottom-2 left-2 inline-flex items-center",
+            "px-2",
+            [
+              "rounded-md shadow-sm backdrop-blur transition focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
+              drift ? "bg-black" : "bg-white/90 hover:bg-white",
+            ],
+            [
+              "text-xs leading-none font-medium",
+              drift ? "text-white" : "text-main",
+            ],
+          )}
+        >
+          {drift ? "움직임 켬" : "움직임 끔"}
+        </button>
+      ) : null}
       <div className={classNames("absolute top-2 right-2", "flex gap-1")}>
         <IconButton label="편집" onClick={onEdit}>
           편집
@@ -510,6 +591,7 @@ function SortableTile({
  * 이미지 여러 장 (분야 이미지 등). 첫 번째가 대표 이미지이고, 끌어서 순서를 바꿉니다.
  * 고르면 한 장씩 크롭 도구가 뜨고, 올린 뒤에도 "편집"으로 다시 고릅니다.
  * 폼에는 같은 name 으로 순서대로 전송됩니다. (formData.getAll(name))
+ * allowVideo 를 켜면 영상(MP4)도 올릴 수 있고, 이미지마다 "움직임"(천천히 확대 · 이동)을 켤 수 있습니다. 목록 · 카드에는 정지 화면이 보입니다.
  */
 export function ImageListField({
   label,
@@ -518,6 +600,7 @@ export function ImageListField({
   ratio = "thumbnail",
   defaultValue = [],
   hint,
+  allowVideo = false,
 }: {
   label: string;
   name: string;
@@ -525,6 +608,8 @@ export function ImageListField({
   ratio?: ImageRatio;
   defaultValue?: string[];
   hint?: string;
+  /** 영상(MP4) · 이미지 움직임도 받을지 (사이트 히어로에 쓰는 목록만) */
+  allowVideo?: boolean;
 }) {
   const [items, setItems] = useState(defaultValue);
   const upload = useUpload(folder, ratio, (values) =>
@@ -542,8 +627,8 @@ export function ImageListField({
     setItems((prev) =>
       arrayMove(
         prev,
-        prev.indexOf(String(active.id)),
-        prev.indexOf(String(over.id)),
+        prev.findIndex((value) => tileId(value) === active.id),
+        prev.findIndex((value) => tileId(value) === over.id),
       ),
     );
     upload.markDirty();
@@ -557,9 +642,14 @@ export function ImageListField({
         )}
       >
         <FieldLabel>
-          {label} · {items.length}장
+          {label} · {items.length}
+          {allowVideo ? "개" : "장"}
         </FieldLabel>
-        <FormatPicker value={upload.format} onChange={upload.setFormat} />
+        <FormatPicker
+          formats={allowVideo ? MEDIA_FORMATS : IMAGE_FORMATS}
+          value={upload.format}
+          onChange={upload.setFormat}
+        />
       </div>
       {items.map((item) => (
         <input key={item} type="hidden" name={name} value={item} />
@@ -569,11 +659,14 @@ export function ImageListField({
         collisionDetection={closestCenter}
         onDragEnd={onDragEnd}
       >
-        <SortableContext items={items} strategy={rectSortingStrategy}>
+        <SortableContext
+          items={items.map(tileId)}
+          strategy={rectSortingStrategy}
+        >
           <ul className={classNames("grid grid-cols-2 gap-2 sm:grid-cols-3")}>
             {items.map((item, index) => (
               <SortableTile
-                key={item}
+                key={tileId(item)}
                 value={item}
                 index={index}
                 ratio={ratio}
@@ -588,6 +681,18 @@ export function ImageListField({
                   upload.markDirty();
                   setItems((prev) => prev.filter((value) => value !== item));
                 }}
+                onDrift={
+                  allowVideo
+                    ? (drift) => {
+                        upload.markDirty();
+                        setItems((prev) =>
+                          prev.map((value) =>
+                            value === item ? withDrift(value, drift) : value,
+                          ),
+                        );
+                      }
+                    : undefined
+                }
               />
             ))}
             <li>
@@ -603,7 +708,7 @@ export function ImageListField({
                 )}
               >
                 <span className={classNames("text-xl leading-none")}>+</span>
-                이미지 올리기
+                {upload.format === "mp4" ? "영상 올리기" : "이미지 올리기"}
               </button>
             </li>
           </ul>

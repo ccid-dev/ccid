@@ -32,6 +32,34 @@
    * 너무 빠르다는 피드백으로 1.1초 → 2초
    */
   --animate-glare-sweep: glare-sweep 2s cubic-bezier(0.45, 0, 0.2, 1) both;
+  /*
+   * 아주 느린 확대 · 이동: 멈춘 사진에 살짝 생기를 줌 (components/content/ResearchHero.tsx)
+   * 어디서 어디로(--drift-from → --drift-to) · 길이는 그 파일에서 정함. 다음 장면에 덮일 때까지 같은 빠르기라 멈칫하지 않음
+   */
+  --animate-drift: drift 6.2s linear both;
+
+  @keyframes drift {
+    from {
+      transform: var(--drift-from);
+    }
+
+    to {
+      transform: var(--drift-to);
+    }
+  }
+
+  /* 디졸브: 새 장면이 앞 장면 위로 서서히 겹쳐 나타남 (components/content/ResearchHero.tsx — 길이는 그 파일에서 정함) */
+  --animate-dissolve: dissolve 1.2s cubic-bezier(0.45, 0, 0.55, 1) both;
+
+  @keyframes dissolve {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes marquee {
     from {

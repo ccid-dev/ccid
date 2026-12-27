@@ -78,3 +78,4 @@ supabase/
 | `20261204120000_people_mentor.sql`       | 2026-12-04 | 구성원 그룹에 멘토 `mentor` 추가(People 페이지 Advisory Board 아래 Mentors · category check 제약 교체), 이찬우 · 윤선빈을 자문위원 → 멘토로, 이보람 · 이지연을 전 자문위원 → 자문위원으로 옮김       |
 | `20261205034806_people_former_again.sql` | 2026-12-05 | 이보람 · 이지연을 자문위원 → 다시 전 자문위원으로 되돌림 (정렬 0 · 1, 전 자문위원 맨 앞)                                                                                                             |
 | `20261227160000_work_settings.sql`       | 2026-12-27 | 진행 현황(`/work`) 설정 `work_settings`(한 줄): 비밀번호 해시 · 시트 연결(메인테이너가 쓰기만, 읽기는 Edge Function `work` 만) · 마지막으로 읽은 내용 · 하루 시도 횟수 `work_count_try()`(서버 전용) |
+| `20261227180000_media_video.sql`         | 2026-12-27 | 이미지 저장소 `media` 버킷에 영상(`video/mp4`)도 올릴 수 있게 허용. 크기 제한은 그대로 10MB                                                                                                          |

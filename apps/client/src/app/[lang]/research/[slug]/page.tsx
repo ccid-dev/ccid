@@ -2,6 +2,7 @@ import classNames from "classnames";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { splitMedia } from "@repo/blocks";
 import {
   InView,
   MoreResearch,
@@ -60,14 +61,18 @@ export default async function ResearchPage({
   const alt = localized(theme, "image_alt", lang);
   const catchphrase = localized(theme, "catchphrase", lang);
 
-  const heroImages = theme.images.flatMap((key) => mediaUrl(key) ?? []);
+  const heroMedia = theme.images.flatMap((value) => {
+    const { key, video, drift } = splitMedia(value);
+    const image = mediaUrl(key);
+    return image ? [{ image, video: mediaUrl(video), drift }] : [];
+  });
 
   return (
     <>
-      {/* 맨 위 히어로: 화면 끝까지 큰 이미지 (이미지 위에는 글을 두지 않음) */}
-      {heroImages.length ? (
+      {/* 맨 위 히어로: 화면 끝까지 큰 이미지 · 영상 (위에는 글을 두지 않음) */}
+      {heroMedia.length ? (
         <ResearchHero
-          images={heroImages}
+          media={heroMedia}
           alt={alt}
           number={theme.number}
           label={dict.research.images}

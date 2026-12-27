@@ -185,13 +185,14 @@ export function ThemeForm({
         />
       </EditorSection>
 
-      <EditorSection title="이미지">
+      <EditorSection title="이미지 · 영상">
         <ImageListField
-          label="이미지"
+          label="이미지 · 영상"
           name="images"
           folder="themes"
+          allowVideo
           defaultValue={theme.images}
-          hint="첫 번째가 대표 이미지입니다. 끌어서 순서를 바꾸고, 편집으로 4:3 영역을 다시 고릅니다. WebP 를 고르면 긴 변 2400px 이하로 줄여 저장합니다."
+          hint="첫 번째가 대표 이미지입니다. 끌어서 순서를 바꾸고, 편집으로 4:3 영역을 다시 고릅니다. WebP 를 고르면 긴 변 2400px 이하로 줄여 저장합니다. 영상은 분야 페이지 맨 위에서 재생되고, 카드에는 첫 장면이 보입니다. 움직임을 켠 이미지는 그 자리에서 아주 천천히 확대 · 이동합니다."
         />
         <BilingualField
           label="이미지 대체 텍스트"
