@@ -24,7 +24,7 @@ type SheetProject = {
   startNote: string;
   /** 구분 ("자체 프로젝트", "전시 프로젝트" …). "In Contact" 이면 연락 중인 곳 */
   category: string;
-  /** 컨소시엄 · 협력기관. 연락 중인 곳은 부서 · 담당자 */
+  /** 컨소시엄 · 협력기관. 연락 중인 곳은 부서 · 팀 */
   partner: string;
   leads: string[];
   members: { id: string; role: string }[];
@@ -75,6 +75,12 @@ const HIDDEN_PROJECTS = new Set([
   "prj_mtbpak27_pffvu8",
   "prj_mtk17pz6_k2vo5s",
 ]);
+
+/**
+ * 시트에서 국문 이름표가 적힌 줄의 id. partner(clientOrPartner) 칸에 "juwan-kim: 이름; …" 으로 적습니다.
+ * People 의 국문 칸을 채우면 공개 페이지까지 바뀌고 레포는 공개라서, 이 페이지에서만 쓸 이름은 시트에 둡니다.
+ */
+const NAMES_ROW = "work_names";
 
 const DAY = 86_400_000;
 
@@ -133,7 +139,8 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-async function getPersonLookup(locale: Locale) {
+/** 시트의 사람 표기 → 화면에 쓰는 이름 · 사진. 이름은 언어와 상관없이 국문으로 씁니다. */
+async function getPersonLookup(names: Map<string, string>) {
   const people = (await getPeopleGroups()).flatMap((group) => group.people);
   const bySlug = new Map(
     people.map((person) => [slug(person.name_en), person] as const),
@@ -142,15 +149,15 @@ async function getPersonLookup(locale: Locale) {
     const person = bySlug.get(id);
     if (person)
       return {
-        name: localized(person, "name", locale),
+        name: names.get(id) ?? localized(person, "name", "ko"),
         role,
         image: mediaUrl(person.image),
       };
-    // People 에 없는 사람: "sara-kang" → "Sara Kang", 시트에 이름으로 적힌 사람("이태헌 선생님")은 그대로
+    // People 에 없는 사람: "sara-kang" → "Sara Kang", 시트에 이름으로 적힌 사람은 호칭(선생님)만 뺌
     const name = /^[a-z0-9-]+$/.test(id)
       ? id.replace(/-/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase())
-      : id;
-    return { name, role, image: null };
+      : id.replace(/\s*선생님/g, "");
+    return { name: names.get(id) ?? name, role, image: null };
   };
 }
 
@@ -175,11 +182,23 @@ function percentOf({ start, end }: SheetProject, day: string) {
 export async function getWork(locale: Locale) {
   const result = await readWork();
   if (result.status !== "ok") return result;
-  const lookup = await getPersonLookup(locale);
+  const rows = result.rows.map(parseRow);
+  const names = splitList(
+    rows.find((row) => row.id === NAMES_ROW)?.partner,
+    /[;\n]/,
+  ).map((entry) => {
+    const [id = "", name = ""] = entry.split(":");
+    return [id.trim(), name.trim()] as const;
+  });
+  const lookup = await getPersonLookup(
+    new Map(names.filter(([id, name]) => id && name)),
+  );
   return {
     status: "ok",
     ...buildWork(
-      result.rows.map(parseRow).filter((row) => !HIDDEN_PROJECTS.has(row.id)),
+      rows.filter(
+        (row) => row.id !== NAMES_ROW && !HIDDEN_PROJECTS.has(row.id),
+      ),
       lookup,
       locale,
     ),

@@ -75,7 +75,7 @@ const position = (axis: Axis, day: string) =>
  * 좁은 화면은 시간축 대신 프로젝트마다 자기 기간의 막대 하나.
  * 줄을 누르면 정식 제목 · 기간 · 참여한 사람이 펼쳐집니다.
  * 날짜가 아직 없는 프로젝트(planning)는 막대 대신 구분별 팀 구성 목록으로 보여 줍니다. (WorkPlanning)
- * 프로젝트 전에 연락 중인 곳(contact)은 회사별 담당 부서 목록입니다. (WorkContacts)
+ * 프로젝트 전에 연락 중인 곳(contact)은 회사 · 부서 목록입니다. (WorkContacts)
  */
 export function WorkTimeline({
   projects,

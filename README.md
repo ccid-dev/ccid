@@ -244,7 +244,8 @@ Adobe Fonts 웹 프로젝트의 허용 도메인에 배포 도메인과 `localho
 - 시트에는 있지만 화면에서 가린 예전 프로젝트는 `libs/work.ts` 의 `HIDDEN_PROJECTS` 에 있습니다. 시트에 새로 넣은 프로젝트는 바로 보입니다.
 - 진행률은 시작일 · 종료일로 계산합니다. 종료일이 지나면 Completed, 상태가 `planning` 이면 Upcoming 으로 갑니다.
 - 시작일과 종료일이 모두 비어 있으면 Planning 에 구분(`category`)별 팀 구성으로 나옵니다. "2027년 하반기" 처럼 날짜로 적기 어려운 시작 시기는 `description` 칸에 `시작 시기: 2027년 하반기` 한 줄로 적습니다.
-- 아직 프로젝트가 아니고 연락 중인 곳은 `category` 칸에 `In Contact` 라고 적으면 In progress 아래 In contact 에 나옵니다. `shortName` 에는 회사 · 조직, `clientOrPartner` 에는 부서 · 담당자를 적습니다. 프로젝트가 되면 `category` 를 바꿉니다.
+- 아직 프로젝트가 아니고 연락 중인 곳은 `category` 칸에 `In Contact` 라고 적으면 In progress 아래 In contact 에 나옵니다. `shortName` 에는 회사 · 조직, `clientOrPartner` 에는 부서 · 팀을 적습니다. (담당자 이름은 적지 않습니다) 프로젝트가 되면 `category` 를 바꿉니다.
+- 사람 이름은 국문으로 나오고 "선생님" 은 빼고 보여 줍니다. 국문 이름은 시트에서 id 가 `work_names` 인 줄의 `clientOrPartner` 칸에 `영문-이름: 국문 이름; …` 으로 적습니다. 여기에 없는 사람은 People 의 이름(영문)으로 나옵니다.
 - 메모 · 연락 기록 · 이메일 같은 칸은 Edge Function 에서 걸러 보내지 않습니다. 칸을 늘릴 때는 `libs/work.ts` 의 주석을 먼저 읽어 주세요.
 
 ### 사이트 위 피드백 코멘트 (client, 개발 서버 전용)
