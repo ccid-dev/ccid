@@ -53,6 +53,29 @@ export type WorkProject = {
   members: WorkPerson[];
 };
 
+/**
+ * /work 에 보이지 않게 가린 예전 프로젝트 (시트 ops_projects 의 id).
+ * 시트 내용은 그대로 두고 화면에서만 뺍니다. 다시 보이게 하려면 그 줄을 지웁니다.
+ * 레포가 공개라 프로젝트 이름은 적지 않습니다. (시트에서 id 로 찾기)
+ */
+const HIDDEN_PROJECTS = new Set([
+  "prj_mrhop8oj_iqgq9x",
+  "prj_mrhopg64_lh8hyu",
+  "prj_mrhopthu_k19rmb",
+  "prj_mrhoq1bo_91e5tf",
+  "prj_mrhoq8rp_zq3pmm",
+  "prj_mrhsx5k3_dsilgq",
+  "prj_mrht382w_am5pe3",
+  "prj_mrht8qz2_kndq44",
+  "prj_mrlp36kx_3s7z9j",
+  "prj_mrm2mcw7_ererl8",
+  "prj_msegklf9_kuoys3",
+  "prj_mseglbss_d1zkud",
+  "prj_mtbnpmsz_0a1xm7",
+  "prj_mtbpak27_pffvu8",
+  "prj_mtk17pz6_k2vo5s",
+]);
+
 const DAY = 86_400_000;
 
 const text = (value: unknown) => String(value ?? "").trim();
@@ -154,7 +177,11 @@ export async function getWork(locale: Locale) {
   const lookup = await getPersonLookup(locale);
   return {
     status: "ok",
-    ...buildWork(result.rows.map(parseRow), lookup, locale),
+    ...buildWork(
+      result.rows.map(parseRow).filter((row) => !HIDDEN_PROJECTS.has(row.id)),
+      lookup,
+      locale,
+    ),
   } as const;
 }
 
