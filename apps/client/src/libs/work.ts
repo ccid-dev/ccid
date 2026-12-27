@@ -31,7 +31,13 @@ type SheetProject = {
   updated: string;
 };
 
-export type WorkPerson = { name: string; role: string; image: string | null };
+export type WorkPerson = {
+  name: string;
+  role: string;
+  image: string | null;
+  /** 시트의 리드 칸에 있는 사람. PM 이 따로 적힌 프로젝트에서만 표시합니다. */
+  isLead?: boolean;
+};
 
 /** contact = 프로젝트 전에 연락 중인 곳, planning = 아직 시작 · 종료 날짜가 없는 프로젝트 */
 export type WorkGroup = "active" | "contact" | "upcoming" | "planning" | "done";
@@ -45,12 +51,16 @@ export type WorkProject = {
   start: string;
   end: string;
   startNote: string;
+  /** startNote 를 시간축에 놓을 날짜로 읽은 값. 못 읽으면 "" */
+  startFrom: string;
   category: string;
   partner: string;
   /** 기간 중 지나온 비율 (0–100). 기간이 없으면 null */
   percent: number | null;
-  leads: WorkPerson[];
-  members: WorkPerson[];
+  /** 리드 칸의 사람 + 참여 칸에서 역할이 PM 인 사람 */
+  pm: WorkPerson[];
+  /** PM 이 아닌 나머지 참여한 사람 */
+  tf: WorkPerson[];
 };
 
 /**
@@ -96,6 +106,15 @@ function toDay(value: unknown) {
   return Number.isNaN(date.getTime()) ? "" : seoulDay.format(date);
 }
 
+/** "2027년 3월" → 2027-03-01, "2027년 하반기" → 2027-07-01. 해만 있거나 다른 말이면 "" */
+function toStartDay(note: string) {
+  const [, year, month, half] =
+    /(\d{4})년\s*(?:(\d{1,2})월|(상반기|하반기))/.exec(note) ?? [];
+  if (!year) return "";
+  const at = month ? Number(month) : half === "상반기" ? 1 : 7;
+  return at >= 1 && at <= 12 ? `${year}-${String(at).padStart(2, "0")}-01` : "";
+}
+
 export const today = () => seoulDay.format(new Date());
 
 export const daysBetween = (from: string, to: string) =>
@@ -110,10 +129,15 @@ const splitList = (value: unknown, separator: RegExp) =>
 /** 시트 한 줄의 글자 → 날짜 · 사람 목록 */
 function parseRow(row: WorkRow): SheetProject {
   const title = text(row.title);
+  // 시트의 짧은 이름 앞 번호("4. Robotics …")는 정렬용이라 뺌
+  const shortName = text(row.shortName).replace(/^\d+\.\s*/, "");
   return {
     id: text(row.id),
-    // 시트의 짧은 이름 앞 번호("4. Robotics …")는 정렬용이라 뺌
-    name: text(row.shortName).replace(/^\d+\.\s*/, "") || title,
+    // 정식 제목으로 보여 줌. 연락 중인 곳은 회사 이름만 (부서는 partner 에서)
+    name:
+      (row.category.toLowerCase() === "in contact" ? shortName : title) ||
+      title ||
+      shortName,
     nameEn: text(row.titleEn),
     status: text(row.status),
     start: toDay(row.startDate),
@@ -154,10 +178,13 @@ async function getPersonLookup(names: Map<string, string>) {
         image: mediaUrl(person.image),
       };
     // People 에 없는 사람: "sara-kang" → "Sara Kang", 시트에 이름으로 적힌 사람은 호칭(선생님)만 뺌
-    const name = /^[a-z0-9-]+$/.test(id)
+    const label = /^[a-z0-9-]+$/.test(id)
       ? id.replace(/-/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase())
       : id.replace(/\s*선생님/g, "");
-    return { name: names.get(id) ?? name, role, image: null };
+    // "이름 (소속)" 의 괄호는 이름 아래 비고로
+    const [, name = label, note = ""] =
+      /^(.+?)\s*\(([^)]+)\)$/.exec(label) ?? [];
+    return { name: names.get(id) ?? name, role: role || note, image: null };
   };
 }
 
@@ -165,7 +192,7 @@ function groupOf(project: SheetProject, day: string): WorkGroup {
   if (project.status === "completed") return "done";
   if (project.category.toLowerCase() === "in contact") return "contact";
   if (!project.start && !project.end) return "planning";
-  if (project.status === "planning") return "upcoming";
+  if (project.status === "planning" && !project.start) return "upcoming";
   if (project.end && project.end < day) return "done";
   return project.start > day ? "upcoming" : "active";
 }
@@ -218,6 +245,16 @@ function buildWork(
       locale === "en" && /[가-힣]/.test(row.name) && row.nameEn
         ? row.nameEn
         : row.name;
+    const members = row.members.map(({ id, role }) => lookup(id, role));
+    const isPm = ({ role }: WorkPerson) => /^PM\b/i.test(role);
+    const named = members.filter(isPm).map((person) => ({
+      ...person,
+      // PM 자리에 나오므로 역할에서는 뺌 ("PM · 2D to 3D" → "2D to 3D")
+      role: person.role.replace(/^PM\b[\s·,/]*/i, ""),
+    }));
+    const pm = row.leads
+      .map((id) => ({ ...lookup(id), isLead: named.length > 0 }))
+      .concat(named.map((person) => ({ ...person, isLead: false })));
     return {
       id: row.id,
       name,
@@ -226,11 +263,15 @@ function buildWork(
       start: row.start,
       end: row.end,
       startNote: row.startNote,
+      startFrom: toStartDay(row.startNote),
       category: row.category,
       partner: row.partner,
       percent: percentOf(row, day),
-      leads: row.leads.map((id) => lookup(id)),
-      members: row.members.map(({ id, role }) => lookup(id, role)),
+      pm,
+      tf: members.filter(
+        (person) =>
+          !isPm(person) && !pm.some(({ name }) => name === person.name),
+      ),
     };
   });
 

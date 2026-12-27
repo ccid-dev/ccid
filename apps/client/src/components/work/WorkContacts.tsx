@@ -4,7 +4,7 @@ import type { WorkProject } from "@/libs/work";
 
 /**
  * 아직 프로젝트가 아니라 연락을 주고받는 곳: 왼쪽 2칸 = 구역 이름, 오른쪽 8칸 = 곳마다 한 면 (회사 · 조직 / 부서 · 팀).
- * 부서 없이 회사만 있는 곳도 있습니다. 면의 칸 나눔은 WorkPlanning 과 같게 맞춥니다.
+ * 부서 없이 회사만 있는 곳도 있습니다.
  */
 export function WorkContacts({
   projects,
