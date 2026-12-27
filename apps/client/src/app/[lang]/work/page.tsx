@@ -21,27 +21,20 @@ export default async function WorkPage({ params }: PageProps<"/[lang]/work">) {
     getWork(lang),
   ]);
 
-  if (work.status === "locked" || work.status === "notReady")
+  if (work.status === "locked")
     return (
       <div className={classNames("min-h-svh")}>
-        <PageHeader
-          title={t.title}
-          description={
-            work.status === "locked" ? t.lock.description : t.lock.notReady
-          }
-        />
-        {work.status === "locked" ? (
-          <div
-            className={classNames(
-              "lg:grid lg:grid-cols-10 lg:gap-x-10",
-              "px-5 pt-6 pb-24 md:px-10",
-            )}
-          >
-            <div className={classNames("lg:col-span-8 lg:col-start-3")}>
-              <WorkLock dict={t.lock} />
-            </div>
+        <PageHeader title={t.title} description={t.lock.description} />
+        <div
+          className={classNames(
+            "lg:grid lg:grid-cols-10 lg:gap-x-10",
+            "px-5 pt-6 pb-24 md:px-10",
+          )}
+        >
+          <div className={classNames("lg:col-span-8 lg:col-start-3")}>
+            <WorkLock dict={t.lock} />
           </div>
-        ) : null}
+        </div>
       </div>
     );
 

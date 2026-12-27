@@ -27,10 +27,7 @@
         "TALK_FAKE",
         "TALK_DAILY_CHATS",
         "TALK_DAILY_LISTENS",
-        "TALK_DAILY_SPEAK_CHARS",
-        "SHEETS_BRIDGE_URL",
-        "SHEETS_BRIDGE_SECRET",
-        "WORK_PASSWORD"
+        "TALK_DAILY_SPEAK_CHARS"
       ]
     },
     "lint": {

@@ -18,6 +18,7 @@ export const ROUTES = {
   notices: "/notices",
   system: "/system",
   inquiries: "/inquiries",
+  work: "/work",
 } as const;
 
 /** 사이드바 첫 메뉴 (연구실 공간) */
@@ -50,6 +51,7 @@ export const MASTER_NAV_ITEMS: NavItem[] = [
   { label: "Inquiries", href: ROUTES.inquiries },
   { label: "Lab Members", href: ROUTES.members },
   { label: "Recruit", href: ROUTES.recruit },
+  { label: "Work Page", href: ROUTES.work },
   { label: "System Check", href: ROUTES.system },
   { label: "Design System", href: ROUTES.designSystem },
 ];

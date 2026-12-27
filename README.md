@@ -234,12 +234,13 @@ Adobe Fonts 웹 프로젝트의 허용 도메인에 배포 도메인과 `localho
 
 `/work` 는 프로젝트가 기간의 어디쯤 와 있는지 보여 주는 읽기 전용 페이지입니다. 메뉴 · sitemap 에 없고 `noindex` 이며, `/#work` 로도 열립니다.
 
-- **비밀번호**(`WORK_PASSWORD`)를 넣어야 열리고, 한 번 열면 그 브라우저에서 30일 동안 유지됩니다. 비밀번호를 바꾸면 모두 다시 입력해야 합니다. 비워 두면 아무도 열 수 없습니다. (`libs/work-lock.ts`)
-- 내용은 연구실 운영 시트의 `ops_projects` 탭에서 고칩니다. 최대 5분 뒤 반영됩니다. (`SHEETS_BRIDGE_URL` · `SHEETS_BRIDGE_SECRET`)
+- **비밀번호**를 넣어야 열리고, 한 번 열면 그 브라우저에서 30일 동안 유지됩니다. 비밀번호를 바꾸면 모두 다시 입력해야 합니다. 정하기 전에는 아무도 열 수 없습니다. (`libs/work-lock.ts`)
+- 비밀번호와 시트 연결(Apps Script 주소 · 비밀 문자열)은 **admin → Work Page** 에서 메인테이너가 정합니다. Vercel 이나 `.env.local` 에 넣을 값은 없습니다. 저장한 값은 관리자도 다시 볼 수 없습니다.
+- 비밀번호 확인과 시트 읽기는 Supabase Edge Function `work` 가 합니다. 고치면 따로 배포해야 합니다. ([supabase/README.md](supabase/README.md) "Edge Function")
+- 내용은 연구실 운영 시트의 `ops_projects` 탭에서 고칩니다. 최대 5분 뒤 반영됩니다.
 - 진행률은 시작일 · 종료일로 계산합니다. 종료일이 지나면 Completed, 상태가 `planning` 이면 Upcoming 으로 갑니다.
 - 시작일과 종료일이 모두 비어 있으면 Planning 에 구분(`category`)별 팀 구성으로 나옵니다. "2027년 하반기" 처럼 날짜로 적기 어려운 시작 시기는 `description` 칸에 `시작 시기: 2027년 하반기` 한 줄로 적습니다.
-- 메모 · 연락 기록 · 이메일 같은 칸은 서버에서 걸러 보내지 않습니다. 칸을 늘릴 때는 `libs/work.ts` 의 주석을 먼저 읽어 주세요.
-- 이 세 환경 변수는 루트 `.env.local` 과 Vercel client 프로젝트에 넣습니다.
+- 메모 · 연락 기록 · 이메일 같은 칸은 Edge Function 에서 걸러 보내지 않습니다. 칸을 늘릴 때는 `libs/work.ts` 의 주석을 먼저 읽어 주세요.
 
 ### 사이트 위 피드백 코멘트 (client, 개발 서버 전용)
 

@@ -499,6 +499,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      work_settings: {
+        Row: {
+          id: number;
+          password_hash: string;
+          bridge_url: string;
+          bridge_secret: string;
+          has_password: boolean | null;
+          has_bridge: boolean | null;
+          snapshot: Json | null;
+          snapshot_at: string | null;
+          tries_day: string | null;
+          tries: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          password_hash?: string;
+          bridge_url?: string;
+          bridge_secret?: string;
+          has_password?: never;
+          has_bridge?: never;
+          snapshot?: Json | null;
+          snapshot_at?: string | null;
+          tries_day?: string | null;
+          tries?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          password_hash?: string;
+          bridge_url?: string;
+          bridge_secret?: string;
+          has_password?: never;
+          has_bridge?: never;
+          snapshot?: Json | null;
+          snapshot_at?: string | null;
+          tries_day?: string | null;
+          tries?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -512,6 +554,7 @@ export type Database = {
         Args: { kind: string; amount?: number };
         Returns: number;
       };
+      work_count_try: { Args: never; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

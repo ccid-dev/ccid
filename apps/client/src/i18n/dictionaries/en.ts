@@ -237,6 +237,7 @@ export const en: Dictionary = {
       busy: "Too many attempts. Please try again in 10 minutes.",
       notReady:
         "The password has not been set, so this page cannot be opened. Please tell the site administrator.",
+      failed: "Could not check the password. Please try again in a moment.",
     },
   },
   notFound: {

@@ -1,17 +1,16 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
 import { type Locale, localized } from "@/i18n";
 import { getPeopleGroups } from "./content";
 import { mediaUrl } from "./media";
-import { hasWorkAccess, isWorkLockReady } from "./work-lock";
+import { readWork, type WorkRow } from "./work-lock";
 
 /**
- * 내부용 진행 현황(/work) 데이터.
- * 연구실 운영 시트의 ops_projects 탭을 Apps Script 웹앱으로 읽습니다. 고치는 곳은 시트이고, 여기서는 읽기만 합니다.
+ * 내부용 진행 현황(/work) 데이터. 연구실 운영 시트의 ops_projects 탭을 화면에 쓰는 모양으로 바꿉니다.
+ * 고치는 곳은 시트이고, 여기서는 읽기만 합니다. 시트에서 고친 내용은 최대 5분 뒤 반영됩니다.
  *
- * 비밀번호를 넣은 사람만 볼 수 있고(work-lock.ts), 그래도 시트에서 아래 SheetProject 칸만 골라 씁니다.
- * 설명 · 메모 · 연락 기록 · 이메일 · 링크 · 일정은 화면은 물론 캐시에도 남기지 않습니다. 칸을 늘릴 때 주의하세요.
+ * 비밀번호를 넣은 사람에게만 내용이 옵니다(work-lock.ts). 메모 · 연락 기록 · 이메일 · 링크 · 일정은
+ * Edge Function(supabase/functions/work 의 pickRow)에서 걸러 여기까지 오지 않습니다. 칸을 늘릴 때 주의하세요.
  */
 type SheetProject = {
   id: string;
@@ -55,7 +54,6 @@ export type WorkProject = {
 };
 
 const DAY = 86_400_000;
-const REVALIDATE_SECONDS = 300;
 
 const text = (value: unknown) => String(value ?? "").trim();
 
@@ -80,8 +78,8 @@ const splitList = (value: unknown, separator: RegExp) =>
     .map((item) => item.trim())
     .filter(Boolean);
 
-/** 시트 한 줄 → 화면에 쓰는 칸만 */
-function pickProject(row: Record<string, unknown>): SheetProject {
+/** 시트 한 줄의 글자 → 날짜 · 사람 목록 */
+function parseRow(row: WorkRow): SheetProject {
   const title = text(row.title);
   return {
     id: text(row.id),
@@ -91,11 +89,9 @@ function pickProject(row: Record<string, unknown>): SheetProject {
     status: text(row.status),
     start: toDay(row.startDate),
     end: toDay(row.endDate),
-    startNote:
-      /^\s*시작 시기\s*:\s*(.+)$/m.exec(text(row.description))?.[1]?.trim() ??
-      "",
-    category: text(row.category),
-    partner: text(row.clientOrPartner),
+    startNote: row.startNote,
+    category: row.category,
+    partner: row.partner,
     leads: splitList(row.projectLead, /[,;]/),
     // "yeju-chung: UX; heeyun-sul: Proto"
     members: splitList(row.members, /;/).map((entry) => {
@@ -105,40 +101,6 @@ function pickProject(row: Record<string, unknown>): SheetProject {
     updated: toDay(row.updatedAt),
   };
 }
-
-const readSheet = unstable_cache(
-  async (): Promise<SheetProject[]> => {
-    const response = await fetch(text(process.env.SHEETS_BRIDGE_URL), {
-      method: "POST",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify({
-        secret: text(process.env.SHEETS_BRIDGE_SECRET),
-        action: "opsGetAll",
-      }),
-      cache: "no-store",
-      // Apps Script 는 보통 5초쯤 걸리고 가끔 멈춥니다.
-      signal: AbortSignal.timeout(25_000),
-    });
-    // 오류일 때 200 으로 HTML 이 오기도 해서 JSON 인지까지 확인
-    const data = (await response.json().catch(() => null)) as {
-      ok?: boolean;
-      projects?: Record<string, unknown>[];
-    } | null;
-    if (!data?.ok || !data.projects)
-      throw new Error(`운영 시트를 읽지 못했습니다 (${response.status})`);
-    return data.projects
-      .filter(
-        (row) =>
-          text(row.id) &&
-          !text(row.deletedAt) &&
-          text(row.status) !== "archived",
-      )
-      .map(pickProject);
-  },
-  // 칸을 바꾸면 번호를 올립니다 (예전 모양으로 저장된 캐시를 쓰지 않게)
-  ["work-projects-v2"],
-  { revalidate: REVALIDATE_SECONDS },
-);
 
 /** 시트의 사람 표기(영문 이름을 이은 "juwan-kim") ↔ People 의 영문 이름 */
 const slug = (name: string) =>
@@ -185,22 +147,15 @@ function percentOf({ start, end }: SheetProject, day: string) {
   return Math.max(0, Math.min(100, Math.round(passed)));
 }
 
-/** 진행 현황 전체. 잠금을 여기서 확인하므로, 비밀번호를 넣지 않은 방문자에게는 내용이 나가지 않습니다. */
+/** 진행 현황 전체. 비밀번호를 넣지 않은 방문자에게는 { status: "locked" } 만 돌아갑니다. */
 export async function getWork(locale: Locale) {
-  if (!isWorkLockReady()) return { status: "notReady" } as const;
-  if (!(await hasWorkAccess())) return { status: "locked" } as const;
-  if (!text(process.env.SHEETS_BRIDGE_URL))
-    return { status: "notConnected" } as const;
-  try {
-    const [rows, lookup] = await Promise.all([
-      readSheet(),
-      getPersonLookup(locale),
-    ]);
-    return { status: "ok", ...buildWork(rows, lookup, locale) } as const;
-  } catch (error) {
-    console.error("[work]", error);
-    return { status: "failed" } as const;
-  }
+  const result = await readWork();
+  if (result.status !== "ok") return result;
+  const lookup = await getPersonLookup(locale);
+  return {
+    status: "ok",
+    ...buildWork(result.rows.map(parseRow), lookup, locale),
+  } as const;
 }
 
 function buildWork(

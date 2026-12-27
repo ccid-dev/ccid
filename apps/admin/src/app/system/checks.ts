@@ -194,6 +194,11 @@ export async function schemaChecks(): Promise<Check[]> {
       "20261116120000_project_slug.sql",
       () => supabase.from("projects").select("slug").limit(1),
     ),
+    probe(
+      "진행 현황 설정 (work_settings)",
+      "20261227160000_work_settings.sql",
+      () => supabase.from("work_settings").select("id").limit(1),
+    ),
     probe("모집 설정 (recruit)", "20261116200000_recruit.sql", () =>
       supabase.from("recruit").select("id").limit(1),
     ),

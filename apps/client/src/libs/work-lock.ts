@@ -1,58 +1,79 @@
 import "server-only";
 
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { config } from "@/config";
 
 /**
- * 진행 현황(/work) 잠금. 비밀번호(WORK_PASSWORD)를 맞게 넣으면 서명한 쿠키를 30일 동안 줍니다.
- * - 비밀번호가 비어 있으면 아무도 열 수 없습니다. (설정을 빠뜨렸을 때 공개되지 않게)
- * - 서명 키에 비밀번호와 시트 비밀 문자열을 함께 씁니다. 비밀번호를 바꾸면 전에 준 쿠키는 모두 못 쓰게 되고,
- *   쿠키만 가지고 짧은 비밀번호를 거꾸로 알아낼 수도 없습니다.
+ * 진행 현황(/work) 잠금. 비밀번호 확인과 시트 읽기는 Supabase Edge Function `work`(supabase/functions/work)가 하고,
+ * 여기서는 함수를 부르고 받은 표(token)를 쿠키에 30일 동안 담아 둡니다.
+ * - 비밀번호 · 시트 연결은 admin "Work Page" 에서 정합니다. 이 앱에는 비밀 값도, 따로 넣을 환경 변수도 없습니다.
+ * - 표가 맞는지는 함수가 매번 확인합니다. 비밀번호를 바꾸면 전에 준 표는 모두 못 쓰게 됩니다.
  */
 const COOKIE = "ccid-work";
-const MAX_AGE = 30 * 24 * 60 * 60;
 
-const clean = (value: string | undefined) =>
-  (value ?? "").trim().replace(/^["']|["']$/g, "");
-const password = () => clean(process.env.WORK_PASSWORD);
+/** 함수가 골라 준 시트 한 줄 (supabase/functions/work 의 pickRow 와 같게) */
+export type WorkRow = Record<
+  | "id"
+  | "title"
+  | "titleEn"
+  | "shortName"
+  | "status"
+  | "startDate"
+  | "endDate"
+  | "startNote"
+  | "category"
+  | "partner"
+  | "projectLead"
+  | "members"
+  | "updatedAt",
+  string
+>;
 
-const digest = (value: string) => createHash("sha256").update(value).digest();
-
-const sign = (expires: string) =>
-  createHmac(
-    "sha256",
-    `${clean(process.env.SHEETS_BRIDGE_SECRET)}\n${password()}`,
-  )
-    .update(`ccid work v1 ${expires}`)
-    .digest("base64url");
-
-/** 비밀번호와 서명 키가 모두 있어야 잠금을 열 수 있습니다. */
-export const isWorkLockReady = () =>
-  Boolean(password() && clean(process.env.SHEETS_BRIDGE_SECRET));
-
-/** 길이가 달라도 비교 시간이 같도록 해시끼리 비교합니다. */
-export const isWorkPassword = (input: string) =>
-  isWorkLockReady() && timingSafeEqual(digest(input), digest(password()));
-
-/** 이 방문자가 비밀번호를 맞게 넣었는지 (쿠키를 읽으므로 페이지는 요청마다 그려집니다) */
-export async function hasWorkAccess() {
-  const value = (await cookies()).get(COOKIE)?.value ?? "";
-  if (!isWorkLockReady()) return false;
-  const [expires = "", signature = ""] = value.split(".");
-  return (
-    Number(expires) > Date.now() &&
-    timingSafeEqual(digest(signature), digest(sign(expires)))
-  );
+async function callWork<T>(body: Record<string, string>): Promise<T> {
+  const response = await fetch(`${config.supabase.url}/functions/v1/work`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: config.supabase.publishableKey,
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+    // 시트를 새로 읽을 때는 5초쯤 걸립니다 (함수 안의 한도는 25초)
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error(`work 함수 오류 (${response.status})`);
+  return (await response.json()) as T;
 }
 
-export async function grantWorkAccess() {
-  const expires = String(Date.now() + MAX_AGE * 1000);
-  (await cookies()).set(COOKIE, `${expires}.${sign(expires)}`, {
+/** 비밀번호를 확인하고, 맞으면 쿠키를 줍니다. (Server Action 에서만) */
+export async function unlockWithPassword(password: string) {
+  const result = await callWork<
+    | { status: "ok"; token: string; maxAge: number }
+    | { status: "wrong" | "busy" | "notReady" | "failed" }
+  >({ action: "unlock", password });
+  if (result.status !== "ok") return result.status;
+  (await cookies()).set(COOKIE, result.token, {
     httpOnly: true,
     sameSite: "lax",
     // 개발 서버(http)에서도 쿠키가 저장되도록 배포에서만 https 전용
     secure: process.env.NODE_ENV === "production", // eslint-disable-line turbo/no-undeclared-env-vars
-    maxAge: MAX_AGE,
+    maxAge: result.maxAge,
     path: "/",
   });
+  return "ok" as const;
+}
+
+/** 시트 내용. 쿠키가 없거나 표가 맞지 않으면 "locked" 만 돌아오고 내용은 오지 않습니다. */
+export async function readWork() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return { status: "locked" } as const;
+  try {
+    return await callWork<
+      | { status: "ok"; rows: WorkRow[] }
+      | { status: "locked" | "notConnected" | "failed" }
+    >({ action: "read", token });
+  } catch (error) {
+    console.error("[work]", error);
+    return { status: "failed" } as const;
+  }
 }
