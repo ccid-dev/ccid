@@ -174,8 +174,9 @@ export function WorkPeople({
                     triggerClassName={classNames(
                       "size-8",
                       "grid place-items-center",
-                      "rounded-full bg-black/[0.05] before:absolute before:-inset-1.5 hover:bg-black hover:text-white",
-                      "text-black/65",
+                      // 이름보다 눈에 띄지 않게 연하게 두고, 올리거나 초점이 오면 또렷하게
+                      "rounded-full bg-black/[0.02] before:absolute before:-inset-1.5 hover:bg-black hover:text-white focus-visible:text-black aria-expanded:bg-black aria-expanded:text-white",
+                      "text-black/33",
                     )}
                     className="w-80"
                     onShow={(popover) => {

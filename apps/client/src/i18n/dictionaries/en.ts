@@ -244,6 +244,7 @@ export const en: Dictionary = {
       failed: "Could not save. Try again in a moment.",
       invalid: "This can’t be saved. Check the name and dates.",
       busy: "Too many edits. Try again in 10 minutes.",
+      newLabel: "New project",
       newProject: "New project",
       newProjectHint:
         "Only a name is needed. Fill in the rest later in the sheet.",

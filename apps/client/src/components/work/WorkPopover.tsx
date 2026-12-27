@@ -37,6 +37,7 @@ export function WorkPopover({
       <button
         type="button"
         popoverTarget={id}
+        aria-expanded={isOpen}
         className={classNames(
           "relative outline-offset-2 transition-[background-color,color,scale] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-purple motion-reduce:transition-none",
           triggerClassName,

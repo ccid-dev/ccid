@@ -93,6 +93,7 @@ export function WorkNewProject({
       <Button
         size="lg"
         aria-haspopup="dialog"
+        aria-label={dict.newLabel}
         onClick={() => {
           setError("");
           dialogRef.current?.showModal();
@@ -102,7 +103,7 @@ export function WorkNewProject({
         )}
       >
         <PlusIcon />
-        {dict.newProject}
+        New
       </Button>
       <dialog
         ref={dialogRef}

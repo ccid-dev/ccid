@@ -249,6 +249,7 @@ export const ko = {
       failed: "저장하지 못했습니다. 잠시 후 다시 해 주세요.",
       invalid: "저장할 수 없는 내용입니다. 이름과 날짜를 확인해 주세요.",
       busy: "너무 자주 고쳤습니다. 10분 뒤에 다시 해 주세요.",
+      newLabel: "New, 새 프로젝트",
       newProject: "새 프로젝트",
       newProjectHint:
         "이름만 있어도 됩니다. 나머지는 나중에 시트에서 채우세요.",
