@@ -1,8 +1,14 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { allowOnce, clientIp, MINUTE } from "@/libs/talk/guard";
-import { unlockWithPassword } from "@/libs/work-lock";
+import { isEditable, type WorkCell } from "@/libs/work";
+import {
+  editWork,
+  unlockWithPassword,
+  type WorkEditStatus,
+} from "@/libs/work-lock";
 
 export type UnlockState = {
   error?: "wrong" | "busy" | "notReady" | "failed";
@@ -31,4 +37,69 @@ export async function unlockWork(
     console.error("[work]", error);
     return { error: "failed", tries };
   }
+}
+
+/**
+ * 화면에서 시트를 고치는 동작. 비밀번호로 연 사람만 할 수 있고(Edge Function 이 표를 확인), 값도 함수에서 다시 다듬습니다.
+ * 같은 응답에서 화면이 새 내용으로 다시 그려집니다. (refresh)
+ */
+async function edit(
+  body: Parameters<typeof editWork>[0],
+): ReturnType<typeof editWork> {
+  const ip = clientIp({ headers: await headers() });
+  if (!allowOnce("work:edit", ip, { limit: 200, windowMs: 10 * MINUTE }))
+    return { status: "busy" };
+  const result = await editWork(body);
+  refresh();
+  return result;
+}
+
+export async function addPerson(input: {
+  project: string;
+  cell: WorkCell;
+  person: string;
+  role: string;
+  /** 그 칸에서 몇 번째에 넣을지. 없으면 맨 뒤 */
+  at?: number;
+}): Promise<WorkEditStatus> {
+  const project = String(input.project);
+  if (!isEditable(project)) return "invalid";
+  const { status } = await edit({
+    action: "addPerson",
+    project,
+    cell: input.cell === "projectLead" ? "projectLead" : "members",
+    person: String(input.person),
+    role: String(input.role),
+    at: String(input.at ?? ""),
+  });
+  return status;
+}
+
+export async function removePerson(input: {
+  project: string;
+  person: string;
+}): Promise<WorkEditStatus> {
+  const project = String(input.project);
+  if (!isEditable(project)) return "invalid";
+  const { status } = await edit({
+    action: "removePerson",
+    project,
+    person: String(input.person),
+  });
+  return status;
+}
+
+export async function addProject(
+  formData: FormData,
+): Promise<{ status: WorkEditStatus; id?: string }> {
+  const value = (name: string) => String(formData.get(name) ?? "").trim();
+  return edit({
+    action: "addProject",
+    title: value("title"),
+    category: value("newCategory") || value("category"),
+    partner: value("partner"),
+    startDate: value("startDate"),
+    endDate: value("endDate"),
+    deadline: value("deadline"),
+  });
 }

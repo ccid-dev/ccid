@@ -1,7 +1,7 @@
 import classNames from "classnames";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/content";
-import { WorkLock, WorkTimeline } from "@/components/work";
+import { WorkLock, WorkNewProject, WorkTimeline } from "@/components/work";
 import { hasLocale } from "@/i18n";
 import { getDictionary } from "@/i18n/server";
 import { getWork } from "@/libs/work";
@@ -12,7 +12,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** 진행 현황: 예전 사이트 /lab(Lab Ops)의 타임라인만 읽기 전용으로 옮긴 페이지 */
+/** 시트에 쓰는 데 10초쯤 걸립니다 (읽기 → 자리 확인 → 쓰기). Server Action 도 이 한도를 따릅니다. */
+export const maxDuration = 60;
+
+/** 진행 현황: 프로젝트마다 일정과 사람. 사람과 프로젝트는 화면에서 바로 넣고 뺄 수 있고, 내용은 운영 시트에 저장됩니다. */
 export default async function WorkPage({ params }: PageProps<"/[lang]/work">) {
   const { lang } = await params;
   if (!hasLocale(lang)) return null;
@@ -42,16 +45,27 @@ export default async function WorkPage({ params }: PageProps<"/[lang]/work">) {
   return (
     <>
       <PageHeader title={t.title} description={t.description}>
-        {isOk && work.updated ? (
-          <p className={classNames("text-sm text-sub")}>
-            {t.updated}{" "}
-            <time dateTime={work.updated}>
-              {new Intl.DateTimeFormat(lang, {
-                dateStyle: "medium",
-                timeZone: "UTC",
-              }).format(new Date(work.updated))}
-            </time>
-          </p>
+        {isOk ? (
+          <div
+            className={classNames(
+              "flex flex-wrap items-center justify-between gap-x-6 gap-y-4",
+            )}
+          >
+            <p className={classNames("text-sm text-sub")}>
+              {work.updated ? (
+                <>
+                  {t.updated}{" "}
+                  <time dateTime={work.updated}>
+                    {new Intl.DateTimeFormat(lang, {
+                      dateStyle: "medium",
+                      timeZone: "UTC",
+                    }).format(new Date(work.updated))}
+                  </time>
+                </>
+              ) : null}
+            </p>
+            <WorkNewProject categories={work.categories} dict={t.edit} />
+          </div>
         ) : null}
       </PageHeader>
       <div
@@ -60,6 +74,7 @@ export default async function WorkPage({ params }: PageProps<"/[lang]/work">) {
         {isOk && work.projects.length > 0 ? (
           <WorkTimeline
             projects={work.projects}
+            candidates={work.candidates}
             day={work.day}
             locale={lang}
             dict={t}

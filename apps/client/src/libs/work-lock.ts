@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { config } from "@/config";
 
 /**
- * 진행 현황(/work) 잠금. 비밀번호 확인과 시트 읽기는 Supabase Edge Function `work`(supabase/functions/work)가 하고,
+ * 진행 현황(/work) 잠금. 비밀번호 확인과 시트 읽기 · 쓰기는 Supabase Edge Function `work`(supabase/functions/work)가 하고,
  * 여기서는 함수를 부르고 받은 표(token)를 쿠키에 30일 동안 담아 둡니다.
  * - 비밀번호 · 시트 연결은 admin "Work Page" 에서 정합니다. 이 앱에는 비밀 값도, 따로 넣을 환경 변수도 없습니다.
  * - 표가 맞는지는 함수가 매번 확인합니다. 비밀번호를 바꾸면 전에 준 표는 모두 못 쓰게 됩니다.
@@ -21,6 +21,7 @@ export type WorkRow = Record<
   | "startDate"
   | "endDate"
   | "startNote"
+  | "deadline"
   | "category"
   | "partner"
   | "projectLead"
@@ -29,7 +30,11 @@ export type WorkRow = Record<
   string
 >;
 
-async function callWork<T>(body: Record<string, string>): Promise<T> {
+async function callWork<T>(
+  body: Record<string, string>,
+  // 시트를 새로 읽을 때는 5초쯤 걸립니다 (함수 안의 한도는 25초)
+  timeout = 30_000,
+): Promise<T> {
   const response = await fetch(`${config.supabase.url}/functions/v1/work`, {
     method: "POST",
     headers: {
@@ -38,8 +43,7 @@ async function callWork<T>(body: Record<string, string>): Promise<T> {
     },
     body: JSON.stringify(body),
     cache: "no-store",
-    // 시트를 새로 읽을 때는 5초쯤 걸립니다 (함수 안의 한도는 25초)
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw new Error(`work 함수 오류 (${response.status})`);
   return (await response.json()) as T;
@@ -75,5 +79,25 @@ export async function readWork() {
   } catch (error) {
     console.error("[work]", error);
     return { status: "failed" } as const;
+  }
+}
+
+export type WorkEditStatus =
+  "ok" | "locked" | "invalid" | "busy" | "notConnected" | "failed";
+
+/** 시트를 고칩니다. 읽고 · 자리를 확인하고 · 쓰느라 10초쯤 걸립니다. (Server Action 에서만) */
+export async function editWork(
+  body: { action: "addPerson" | "removePerson" | "addProject" } & Record<
+    string,
+    string
+  >,
+): Promise<{ status: WorkEditStatus; id?: string }> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return { status: "locked" };
+  try {
+    return await callWork({ ...body, token }, 58_000);
+  } catch (error) {
+    console.error("[work]", error);
+    return { status: "failed" };
   }
 }

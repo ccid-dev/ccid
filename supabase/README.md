@@ -7,7 +7,7 @@ admin(관리자)과 client(홈페이지)가 함께 쓰는 Supabase 데이터베�
 supabase/
 ├── config.toml        # 로컬 Supabase 스택 설정 (supabase init 으로 생성)
 ├── migrations/        # 스키마 변경 이력 — append-only 아카이브
-├── functions/work/    # Edge Function: /work 비밀번호 확인 · 운영 시트 읽기
+├── functions/work/    # Edge Function: /work 비밀번호 확인 · 운영 시트 읽기 · 쓰기
 ├── seed.sql           # 초기 데이터: 기존 사이트 내용 (db reset 시 실행)
 └── README.md          # 이 문서 + 마이그레이션 기록
 ```
@@ -41,7 +41,7 @@ supabase/
 
 ## Edge Function
 
-`functions/work` 는 client 의 `/work`(내부용 진행 현황)가 부르는 함수입니다. 비밀번호 확인 · 하루 시도 횟수 · 운영 시트 읽기를 맡고, 비밀 값(`work_settings`)은 이 함수만 읽습니다.
+`functions/work` 는 client 의 `/work`(내부용 진행 현황)가 부르는 함수입니다. 비밀번호 확인 · 하루 시도 횟수 · 운영 시트 읽기 · 쓰기(사람 넣고 빼기, 새 프로젝트)를 맡고, 비밀 값(`work_settings`)은 이 함수만 읽습니다.
 
 - git push 로는 배포되지 않습니다. 고친 뒤 `supabase functions deploy work --use-api` 를 실행합니다. (Docker 불필요)
 - 대시보드(Edge Functions → work → Code)에서 고쳐 배포해도 됩니다. 이때도 이 폴더의 파일과 같게 맞춥니다.

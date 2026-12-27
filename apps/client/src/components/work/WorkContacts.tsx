@@ -32,6 +32,7 @@ export function WorkContacts({
         {projects.map((project) => (
           <li
             key={project.id}
+            id={`work-${project.id}`}
             className={classNames(
               "grid gap-x-10 gap-y-0.5 sm:grid-cols-2 lg:grid-cols-8",
               "px-5 py-4",

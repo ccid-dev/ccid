@@ -1,7 +1,13 @@
 import classNames from "classnames";
 import type { ReactNode } from "react";
 import type { Dictionary, Locale } from "@/i18n";
-import { daysBetween, type WorkGroup, type WorkProject } from "@/libs/work";
+import {
+  daysBetween,
+  type WorkCandidate,
+  type WorkDeadline,
+  type WorkGroup,
+  type WorkProject,
+} from "@/libs/work";
 import { WorkBar } from "./WorkBar";
 import { WorkContacts } from "./WorkContacts";
 import { WorkPeople } from "./WorkPeople";
@@ -52,13 +58,14 @@ function buildMonthAxis(
   locale: Locale,
 ): Axis {
   const dates = projects
-    .flatMap(({ start, end, startFrom }) => [
+    .flatMap(({ start, end, startFrom, deadline }) => [
       start,
       end,
+      deadline?.date,
       // 끝을 모르는 프로젝트는 시작한 다음 달까지 자리를 둠 (흐려지는 막대가 보이게)
       startFrom && monthStart(startFrom, 1),
     ])
-    .filter(Boolean)
+    .filter((date) => date !== undefined && date !== "")
     .concat(day)
     .sort();
   const floor = monthStart(day, -MAX_MONTHS);
@@ -117,8 +124,28 @@ function buildWeekAxis(
   };
 }
 
-const hasToday = (axis: Axis, day: string) =>
+const isOnAxis = (axis: Axis, day: string) =>
   day >= axis.start && day < addDays(axis.start, axis.days);
+
+/** "데드라인 1월 7일" · "데드라인 1월 말" */
+function deadlineLabel(
+  { date, isMonthEnd, note }: WorkDeadline,
+  locale: Locale,
+  dict: Dictionary["work"],
+) {
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(
+      new Date(date),
+    );
+  return dict.deadline.replace(
+    "{date}",
+    !date
+      ? note
+      : isMonthEnd
+        ? dict.monthEnd.replace("{month}", format({ month: "short" }))
+        : format({ month: "short", day: "numeric" }),
+  );
+}
 
 /** 주 사이를 4px 비워서 한 주가 한 칸으로 보이게 */
 const weekGaps = (axis: Axis) =>
@@ -146,14 +173,18 @@ const position = (axis: Axis, day: string) =>
  * 자체 프로젝트처럼 짧은 것끼리 묶인 구분은 달력이 주차별로 나뉩니다. (MAX_WEEKS)
  * 좁은 화면은 월별 시간축 대신 진행 중인 프로젝트마다 자기 기간의 막대 하나. 주차별 시간축은 그대로 보입니다.
  * 프로젝트 전에 연락 중인 곳(contact)은 회사 · 부서 목록입니다. (WorkContacts)
+ * 데드라인이 있으면 시간축의 그 날에 빨간 선과 날짜를 적습니다.
  */
 export function WorkTimeline({
   projects,
+  candidates,
   day,
   locale,
   dict,
 }: {
   projects: WorkProject[];
+  /** 프로젝트에 넣을 수 있는 사람 */
+  candidates: WorkCandidate[];
   day: string;
   locale: Locale;
   dict: Dictionary["work"];
@@ -167,6 +198,7 @@ export function WorkTimeline({
         <WorkRow
           key={project.id}
           project={project}
+          candidates={candidates}
           heading={heading}
           axis={axisOf(items)}
           day={day}
@@ -280,7 +312,7 @@ function AxisHeader({
   children: ReactNode;
 }) {
   const isWeek = axis.unit === "week";
-  const showToday = hasToday(axis, day);
+  const showToday = isOnAxis(axis, day);
   return (
     <div
       className={classNames(
@@ -331,6 +363,7 @@ function AxisHeader({
 
 function WorkRow({
   project,
+  candidates,
   heading: Heading,
   axis,
   day,
@@ -338,13 +371,14 @@ function WorkRow({
   dict,
 }: {
   project: WorkProject;
+  candidates: WorkCandidate[];
   heading: "h3" | "h4";
   axis: Axis;
   day: string;
   locale: Locale;
   dict: Dictionary["work"];
 }) {
-  const { group, start, end, startFrom, percent, partner } = project;
+  const { group, start, end, startFrom, percent, partner, deadline } = project;
   const isActive = group === "active";
   const hasPeriod = Boolean(start && end);
   const isWeek = axis.unit === "week";
@@ -382,6 +416,13 @@ function WorkRow({
       : "",
   ].filter(Boolean);
 
+  const deadlineText = deadline ? deadlineLabel(deadline, locale, dict) : "";
+  const deadlineLeft =
+    deadline?.date && isOnAxis(axis, deadline.date)
+      ? position(axis, deadline.date)
+      : null;
+  const isDeadlinePast = Boolean(deadline?.date && deadline.date < day);
+
   const status =
     group === "planning"
       ? project.startNote || dict.noPeriod
@@ -397,6 +438,7 @@ function WorkRow({
 
   return (
     <li
+      id={`work-${project.id}`}
       className={classNames(
         "grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-3",
         // 제목이 여러 줄이어도 PM · TF 가 막대 바로 아래에 붙게 첫 줄 높이를 막대에 맞춤
@@ -418,6 +460,18 @@ function WorkRow({
             {detail}
           </p>
         ))}
+        {/* 시간축에 적혀 있으면 넓은 화면에서는 읽어 주기만 함 */}
+        {deadlineText ? (
+          <p
+            className={classNames(
+              { "lg:sr-only": deadlineLeft !== null },
+              "text-sm",
+              isDeadlinePast ? "text-sub" : "text-red-800",
+            )}
+          >
+            {deadlineText}
+          </p>
+        ) : null}
       </div>
 
       {/* 시간축 위의 기간. 좁은 화면에서는 주차별일 때만 */}
@@ -457,7 +511,7 @@ function WorkRow({
             />
           ) : null}
         </span>
-        {hasToday(axis, day) ? (
+        {isOnAxis(axis, day) ? (
           <span
             className={classNames(
               "absolute inset-y-0 w-0.5 -translate-x-1/2",
@@ -465,6 +519,23 @@ function WorkRow({
             )}
             style={{ left: `${position(axis, day)}%` }}
           />
+        ) : null}
+        {deadlineLeft !== null ? (
+          <span
+            className={classNames(
+              "absolute inset-y-0",
+              "flex items-center gap-2",
+              // 오른쪽 끝에 가까우면 글자를 선 왼쪽에
+              { "-translate-x-full flex-row-reverse": deadlineLeft > 80 },
+              "text-xs whitespace-nowrap",
+              // 보라색 막대 위에서도 읽히게 한 단계 진한 빨강
+              isDeadlinePast ? "text-black/65" : "text-red-800",
+            )}
+            style={{ left: `${deadlineLeft}%` }}
+          >
+            <span className={classNames("h-full w-0.5", "bg-current")} />
+            {deadlineText}
+          </span>
         ) : null}
       </div>
 
@@ -512,6 +583,7 @@ function WorkRow({
 
       <WorkPeople
         project={project}
+        candidates={candidates}
         dict={dict}
         className="col-span-2 max-lg:order-2 lg:col-span-7 lg:col-start-3"
       />
