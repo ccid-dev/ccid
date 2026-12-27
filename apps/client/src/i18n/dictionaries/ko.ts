@@ -225,6 +225,8 @@ export const ko = {
     plannedStart: "시작 예정",
     noPeriod: "기간 미정",
     ended: "종료",
+    week: "{n}주차",
+    weeks: "{n}주",
     pm: "PM",
     tf: "TF",
     lead: "리드",

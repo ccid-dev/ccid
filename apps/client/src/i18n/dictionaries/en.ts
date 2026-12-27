@@ -220,6 +220,8 @@ export const en: Dictionary = {
     plannedStart: "Planned start",
     noPeriod: "No dates yet",
     ended: "Ended",
+    week: "W{n}",
+    weeks: "{n} weeks",
     pm: "PM",
     tf: "TF",
     lead: "Lead",
