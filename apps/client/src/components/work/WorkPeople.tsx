@@ -43,6 +43,9 @@ function applyChange(people: People, change: Change): People {
   return { ...people, [change.slot]: list };
 }
 
+/** PM 이 이만큼 차면 PM 쪽 + 를 숨김 */
+const MAX_PM = 2;
+
 /**
  * 프로젝트의 PM · TF 를 사진과 이름으로. 넓은 화면은 시간축 7칸 중 PM 2칸 · TF 5칸이라 줄마다 세로로 맞습니다.
  * + 를 누르면 사람을 넣고, 사람을 누르면 뺄 수 있습니다. 시트에 저장되는 데 10초쯤 걸려서 화면을 먼저 바꾸고,
@@ -67,6 +70,8 @@ export function WorkPeople({
   const [isSaving, startSaving] = useTransition();
   const [notice, setNotice] = useState<Notice | null>(null);
   const undoRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDListElement>(null);
+  const addedRef = useRef("");
 
   // 저장 중에 창을 닫으면 아직 보내지 않은 것이 사라지므로 한 번 물어봄
   useEffect(() => {
@@ -81,6 +86,19 @@ export function WorkPeople({
     if (notice?.type === "removed")
       undoRef.current?.focus({ preventScroll: true });
   }, [notice]);
+
+  // 넣은 뒤 누른 버튼(되돌리기 · PM 이 다 찬 +)이 사라졌으면 초점을 넣은 사람으로 옮김
+  useEffect(() => {
+    if (!addedRef.current) return;
+    const added = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>("[data-person]") ??
+        []),
+    ].find(({ dataset }) => dataset.person === addedRef.current);
+    if (!added) return;
+    addedRef.current = "";
+    if (document.activeElement === document.body)
+      added.querySelector("button")?.focus({ preventScroll: true });
+  }, [people]);
 
   const save = (next: Change, send: () => Promise<WorkEditStatus>) =>
     startSaving(async () => {
@@ -98,6 +116,7 @@ export function WorkPeople({
 
   const add = (slot: Slot, person: WorkPerson, index?: number) => {
     setNotice(null);
+    addedRef.current = person.name;
     // 되돌릴 때는 원래 있던 칸 · 자리 · 역할 그대로
     const source = person.source ?? {
       cell: slot === "pm" ? ("projectLead" as const) : ("members" as const),
@@ -120,16 +139,17 @@ export function WorkPeople({
   const available = candidates.filter(({ name }) => !taken.has(name));
 
   return (
-    <div data-people className={className}>
-      <dl className={classNames("grid gap-x-10 gap-y-3 lg:grid-cols-7")}>
+    <div className={className}>
+      <dl
+        ref={listRef}
+        className={classNames("grid gap-x-10 gap-y-3 lg:grid-cols-7")}
+      >
         {(["pm", "tf"] as const).map((slot) => (
           <div
             key={slot}
-            data-slot={slot}
             className={classNames(
               "min-w-0",
-              // PM 이 두 명일 때 + 가 다음 줄로 밀리지 않게 칸 사이 여백까지 씀
-              slot === "pm" ? "lg:col-span-2 lg:-mr-8" : "lg:col-span-5",
+              slot === "pm" ? "lg:col-span-2" : "lg:col-span-5",
               "flex gap-3",
             )}
           >
@@ -151,6 +171,7 @@ export function WorkPeople({
                 {people[slot].map((person, index) => (
                   <li
                     key={`${person.name}-${index}`}
+                    data-person={person.name}
                     className={classNames("min-w-0", {
                       "opacity-50": person.isSaving,
                     })}
@@ -164,41 +185,43 @@ export function WorkPeople({
                     />
                   </li>
                 ))}
-                <li>
-                  <WorkPopover
-                    trigger={<PlusIcon />}
-                    aria-label={t.addTo
-                      .replace("{project}", project.name)
-                      .replace("{role}", dict[slot])}
-                    label={t.addTitle.replace("{role}", dict[slot])}
-                    triggerClassName={classNames(
-                      "size-8",
-                      "grid place-items-center",
-                      // 이름보다 눈에 띄지 않게 연하게 두고, 올리거나 초점이 오면 또렷하게
-                      "rounded-full bg-black/[0.02] before:absolute before:-inset-1.5 hover:bg-black hover:text-white focus-visible:text-black aria-expanded:bg-black aria-expanded:text-white",
-                      "text-black/33",
-                    )}
-                    className="w-80"
-                    onShow={(popover) => {
-                      // 터치 화면에서는 키보드가 목록을 가리므로 바로 띄우지 않음
-                      if (window.matchMedia("(hover: hover)").matches)
-                        popover.querySelector("input")?.focus();
-                    }}
-                  >
-                    {(close) => (
-                      <AddPerson
-                        title={t.addTitle.replace("{role}", dict[slot])}
-                        candidates={available}
-                        taken={taken}
-                        dict={t}
-                        onAdd={(person) => {
-                          close();
-                          add(slot, person);
-                        }}
-                      />
-                    )}
-                  </WorkPopover>
-                </li>
+                {slot === "tf" || people.pm.length < MAX_PM ? (
+                  <li>
+                    <WorkPopover
+                      trigger={<PlusIcon />}
+                      aria-label={t.addTo
+                        .replace("{project}", project.name)
+                        .replace("{role}", dict[slot])}
+                      label={t.addTitle.replace("{role}", dict[slot])}
+                      triggerClassName={classNames(
+                        "size-8",
+                        "grid place-items-center",
+                        // 이름보다 눈에 띄지 않게 연하게 두고, 올리거나 초점이 오면 또렷하게
+                        "rounded-full bg-black/[0.02] before:absolute before:-inset-1.5 hover:bg-black hover:text-white focus-visible:text-black aria-expanded:bg-black aria-expanded:text-white",
+                        "text-black/33",
+                      )}
+                      className="w-80"
+                      onShow={(popover) => {
+                        // 터치 화면에서는 키보드가 목록을 가리므로 바로 띄우지 않음
+                        if (window.matchMedia("(hover: hover)").matches)
+                          popover.querySelector("input")?.focus();
+                      }}
+                    >
+                      {(close) => (
+                        <AddPerson
+                          title={t.addTitle.replace("{role}", dict[slot])}
+                          candidates={available}
+                          taken={taken}
+                          dict={t}
+                          onAdd={(person) => {
+                            close();
+                            add(slot, person);
+                          }}
+                        />
+                      )}
+                    </WorkPopover>
+                  </li>
+                ) : null}
               </ul>
             </dd>
           </div>
@@ -219,16 +242,7 @@ export function WorkPeople({
             <button
               ref={undoRef}
               type="button"
-              onClick={(event) => {
-                // 이 버튼도 사라지므로 초점은 그 줄의 + 로
-                event.currentTarget
-                  .closest("[data-people]")
-                  ?.querySelector<HTMLElement>(
-                    `[data-slot=${notice.slot}] li:last-child > button`,
-                  )
-                  ?.focus({ preventScroll: true });
-                add(notice.slot, notice.person, notice.index);
-              }}
+              onClick={() => add(notice.slot, notice.person, notice.index)}
               className={classNames(
                 "relative h-8",
                 "px-3",
