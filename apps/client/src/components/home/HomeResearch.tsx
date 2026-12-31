@@ -1,6 +1,7 @@
 "use client";
 
 import classNames from "classnames";
+import { useInView, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import {
   type CSSProperties,
@@ -9,12 +10,25 @@ import {
   useRef,
   useState,
 } from "react";
-import { CroppedImage } from "@repo/blocks";
+import { CroppedImage, splitCrop, splitMedia } from "@repo/blocks";
 import { Reveal } from "@/components/content";
 import { localePath, localized, type Dictionary, type Locale } from "@/i18n";
 import { mediaUrl } from "@/libs/media";
 import type { Theme } from "@/types";
+import { CardVideo } from "./CardVideo";
 import { useScrollStep } from "./useScrollStep";
+
+/** 분야 대표 이미지(첫 이미지)의 주소 · 영상 · 천천히 확대할지 */
+const coverOf = (theme: Theme) => {
+  const value = theme.images[0] ?? "";
+  const { video, drift } = splitMedia(value);
+  return {
+    image: mediaUrl(value),
+    video: mediaUrl(video),
+    drift,
+    crop: splitCrop(value).crop,
+  };
+};
 
 /**
  * 홈 Research 쇼케이스 (Figma "research" 프레임).
@@ -25,6 +39,8 @@ import { useScrollStep } from "./useScrollStep";
  *   크기 변화는 scale 로만 줘서 카드 높이가 변하지 않으므로, 가운데 맞춤 값은 잘 변하지 않습니다.
  *   (구역을 분야 수만큼 길게 + 안쪽 화면 고정)
  * - 좁은 화면: 큰 이미지 위 · 글 아래 세로 카드
+ * - 대표 이미지가 영상이면 커진 카드(지금 분야) · 마우스를 올린 카드에서 재생됩니다. 좁은 화면은 화면 가운데에 온 카드.
+ *   움직임(#drift)을 켠 사진은 그동안 아주 천천히 확대됩니다. 움직임 줄이기 설정이면 모두 정지 화면 그대로
  */
 export function HomeResearch({
   themes,
@@ -60,6 +76,12 @@ export function HomeResearch({
     return () => observer.disconnect();
   }, [measure]);
 
+  /** 마우스를 올린 카드 (없으면 null) */
+  const [hovered, setHovered] = useState<number | null>(null);
+  // 구역이 화면에 들어와 있을 때만 재생. 좁은 화면에서는 이 칸이 숨겨져 있어 늘 false
+  const isStageInView = useInView(stageRef, { amount: 0.4 });
+  const reduce = useReducedMotion();
+
   // 처음 자리를 잡는 동안에는 움직임 없이, 그다음부터 부드럽게
   const [settled, setSettled] = useState(false);
   useLayoutEffect(() => {
@@ -85,47 +107,15 @@ export function HomeResearch({
       >
         {/* 좁은 화면: 세로 카드 목록 */}
         <ol className={classNames("flex flex-col gap-10 md:gap-8 lg:hidden")}>
-          {themes.map((theme, index) => {
-            const image = mediaUrl(theme.images[0]);
-            return (
-              <li key={theme.id}>
-                <Reveal delay={index * 70}>
-                  <Link
-                    href={href(theme)}
-                    className={classNames(
-                      "group flex flex-col gap-4",
-                      "transition duration-300 active:scale-[0.98]",
-                    )}
-                  >
-                    {image ? (
-                      <span
-                        className={classNames(
-                          "aspect-thumbnail w-full",
-                          "relative overflow-hidden",
-                          "rounded-2xl bg-sheet",
-                          "[&_img]:transition-transform [&_img]:duration-700 group-active:[&_img]:scale-105",
-                        )}
-                      >
-                        <CroppedImage src={image} alt="" />
-                      </span>
-                    ) : null}
-                    <span className={classNames("flex flex-col gap-1")}>
-                      <span
-                        className={classNames(
-                          "text-xl leading-snug break-keep md:text-2xl",
-                        )}
-                      >
-                        {localized(theme, "title", locale)}
-                      </span>
-                      <span className={classNames("text-sm text-sub")}>
-                        {localized(theme, "question", locale)}
-                      </span>
-                    </span>
-                  </Link>
-                </Reveal>
-              </li>
-            );
-          })}
+          {themes.map((theme, index) => (
+            <NarrowCard
+              key={theme.id}
+              theme={theme}
+              href={href(theme)}
+              delay={index * 70}
+              locale={locale}
+            />
+          ))}
         </ol>
 
         {/* 넓은 화면: 롤링 카드 (위아래 가장자리는 서서히 사라짐) */}
@@ -157,11 +147,13 @@ export function HomeResearch({
               className={classNames("invisible aspect-video w-1/2")}
             />
             {themes.map((theme, index) => {
-              const image = mediaUrl(theme.images[0]);
+              const { image, video, drift } = coverOf(theme);
               const distance = index - active;
               const isActive = distance === 0;
               // 위 1장 · 아래 2장만 보임
               const visible = distance >= -1 && distance <= 2;
+              const isPlaying =
+                isStageInView && !reduce && (isActive || hovered === index);
               return (
                 <li
                   key={theme.id}
@@ -179,6 +171,10 @@ export function HomeResearch({
                     href={href(theme)}
                     cursor-label="Open"
                     aria-label={localized(theme, "title", locale)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === "mouse") setHovered(index);
+                    }}
+                    onPointerLeave={() => setHovered(null)}
                     className={classNames(
                       "group block w-1/2 origin-left",
                       "relative min-h-32 overflow-hidden",
@@ -186,7 +182,7 @@ export function HomeResearch({
                       "transition-[scale,filter] duration-700 ease-[cubic-bezier(.22,1,.36,1)]",
                       isActive
                         ? "scale-100 blur-0"
-                        : "scale-[.92] blur-[2.5px] hover:blur-0",
+                        : "scale-[.92] blur-[2.5px] hover:blur-none",
                     )}
                   >
                     {/* 이미지 자기 비율 그대로 */}
@@ -195,7 +191,23 @@ export function HomeResearch({
                         src={image.split("#")[0]}
                         alt=""
                         decoding="async"
-                        className={classNames("block h-auto w-full")}
+                        className={classNames(
+                          "block h-auto w-full",
+                          "transition-transform",
+                          drift && isPlaying
+                            ? "scale-[1.08] duration-[10000ms] ease-linear"
+                            : "scale-100 duration-700",
+                        )}
+                      />
+                    ) : null}
+                    {video ? (
+                      <CardVideo
+                        src={video}
+                        isPlaying={isPlaying}
+                        // 바로 다음 분야는 미리 받아 둬서 커지자마자 움직이게
+                        isPreloading={
+                          isStageInView && !reduce && distance === 1
+                        }
                       />
                     ) : null}
                     {/*
@@ -261,5 +273,76 @@ export function HomeResearch({
         </div>
       </div>
     </div>
+  );
+}
+
+/** 좁은 화면의 분야 카드. 화면 가운데에 온 동안 영상이 재생됨 (마우스를 올릴 수 없으므로) */
+function NarrowCard({
+  theme,
+  href,
+  delay,
+  locale,
+}: {
+  theme: Theme;
+  href: string;
+  delay: number;
+  locale: Locale;
+}) {
+  const ref = useRef<HTMLLIElement>(null);
+  // 화면 한가운데 가로줄에 걸친 카드 하나만
+  const isCentered = useInView(ref, { margin: "-49% 0px -49% 0px" });
+  const reduce = useReducedMotion();
+  const isPlaying = isCentered && !reduce;
+  const { image, video, drift, crop } = coverOf(theme);
+
+  return (
+    <li ref={ref}>
+      <Reveal delay={delay}>
+        <Link
+          href={href}
+          className={classNames(
+            "group flex flex-col gap-4",
+            "transition duration-300 active:scale-[0.98]",
+          )}
+        >
+          {image ? (
+            <span
+              className={classNames(
+                "aspect-thumbnail w-full",
+                "relative overflow-hidden",
+                "rounded-2xl bg-sheet",
+              )}
+            >
+              <span
+                className={classNames(
+                  "absolute inset-0",
+                  "transition-transform",
+                  drift && isPlaying
+                    ? "scale-[1.08] duration-[10000ms] ease-linear"
+                    : "scale-100 duration-700 group-active:scale-105",
+                )}
+              >
+                <CroppedImage src={image} alt="" />
+                {video ? (
+                  <CardVideo src={video} crop={crop} isPlaying={isPlaying} />
+                ) : null}
+              </span>
+            </span>
+          ) : null}
+          <span className={classNames("flex flex-col gap-1")}>
+            <span
+              className={classNames(
+                "text-xl leading-snug break-keep md:text-2xl",
+              )}
+            >
+              {localized(theme, "title", locale)}
+            </span>
+            <span className={classNames("text-sm text-sub")}>
+              {localized(theme, "question", locale)}
+            </span>
+          </span>
+        </Link>
+      </Reveal>
+    </li>
   );
 }

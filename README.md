@@ -49,7 +49,7 @@ yarn db:reset     # supabase/migrations 전체 + seed.sql 적용
   - **WebP (기본)**: 긴 변 2400px 이하로 줄이고 WebP(품질 0.82)로 저장합니다. 투명 배경도 유지됩니다.
   - **PNG**: 로고 · 스티커처럼 PNG로 둬야 하는 이미지. 크기만 줄이고 PNG 그대로 저장합니다.
   - **GIF**: 움직이는 이미지. 원본 그대로 저장합니다.
-  - **MP4** (분야 이미지만): 소리 없는 짧은 영상. H.264 · 10MB 이하만 받고 원본 그대로 저장합니다. 첫 장면을 정지 화면(WebP)으로 함께 올리고, DB 에는 `themes/<uuid>.webp#video=themes/<uuid>.mp4` 로 적습니다. (`@repo/blocks` 의 `splitMedia`) 카드 · 목록에는 정지 화면이, 분야 페이지 맨 위 히어로(`ResearchHero`)에는 영상이 나옵니다.
+  - **MP4** (분야 이미지만): 소리 없는 짧은 영상. H.264 · 10MB 이하만 받고 원본 그대로 저장합니다. 첫 장면을 정지 화면(WebP)으로 함께 올리고, DB 에는 `themes/<uuid>.webp#video=themes/<uuid>.mp4` 로 적습니다. (`@repo/blocks` 의 `splitMedia`) 분야 페이지 맨 위 히어로(`ResearchHero`)와 홈 Research 의 커진 카드 · 마우스를 올린 카드(좁은 화면은 화면 가운데에 온 카드)에서 재생되고, 그 밖의 카드 · 목록에는 정지 화면이 나옵니다.
 - 화면에서는 `libs/media.ts`의 `mediaUrl(key)`로 공개 주소를 만들고 일반 `<img>`로 보여줍니다. (이미 최적화된 이미지라 `next/image`를 쓰지 않습니다)
 - **다른 저장소로 옮길 때:** 같은 키로 파일을 복사하고 `NEXT_PUBLIC_MEDIA_URL`에 새 공개 주소를 넣으면 화면 쪽은 끝납니다. admin 업로드(`libs/upload.ts`)만 새 저장소 방식으로 바꾸면 됩니다.
 - admin에서 이미지를 목록에서 빼도 저장소의 파일은 지워지지 않습니다.
